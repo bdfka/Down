@@ -10,16 +10,37 @@
 .winbtn:hover{background:#ffffff16;color:white}.winbtn.close:hover{background:#e5484d;color:white}#content{flex:1;min-height:0;background:#090b12}iframe{width:100%;height:100%;border:0;display:block;background:#090b12}
 </style></head>
 <body><div id="shell"><header id="titlebar"><div id="brand"><span class="logo">D</span><span>Down</span></div><span id="caption">Messenger</span><div id="dragspace" aria-hidden="true"></div>
-<button class="winbtn reload" title="Перезагрузить" aria-label="Перезагрузить" onclick="reloadMessenger()">↻</button>
-<button class="winbtn" title="Свернуть" aria-label="Свернуть" onclick="window.pywebview.api.minimize()">−</button>
-<button class="winbtn" title="Развернуть" aria-label="Развернуть" onclick="window.pywebview.api.toggle_maximize()">□</button>
-<button class="winbtn close" title="Закрыть" aria-label="Закрыть" onclick="window.pywebview.api.close()">×</button></header>
+<button class="winbtn reload" id="reloadBtn" title="Перезагрузить" aria-label="Перезагрузить" type="button">↻</button>
+<button class="winbtn" id="minimizeBtn" title="Свернуть" aria-label="Свернуть" type="button">−</button>
+<button class="winbtn" id="maximizeBtn" title="Развернуть" aria-label="Развернуть" type="button">□</button>
+<button class="winbtn close" id="closeBtn" title="Закрыть" aria-label="Закрыть" type="button">×</button></header>
 <main id="content"><iframe id="messengerFrame" src="https://down-messenger.onrender.com/messenger.html" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay"></iframe></main></div>
 <script>
-function reloadMessenger(){const frame=document.getElementById('messengerFrame');if(frame)frame.contentWindow.location.reload()}
+const apiReady=new Promise(resolve=>{
+ if(window.pywebview?.api){resolve(window.pywebview.api);return}
+ window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});
+});
+const apiCall=async method=>{
+ try{const api=await apiReady;if(typeof api?.[method]!=='function')throw new Error('API method unavailable: '+method);await api[method]()}
+ catch(error){console.error('Down window action failed:',method,error)}
+};
+document.getElementById('reloadBtn').addEventListener('click',()=>{
+ const frame=document.getElementById('messengerFrame');
+ if(frame){const current=frame.src;frame.src='about:blank';requestAnimationFrame(()=>{frame.src=current})}
+});
+document.getElementById('minimizeBtn').addEventListener('click',()=>apiCall('minimize'));
+document.getElementById('maximizeBtn').addEventListener('click',()=>apiCall('toggle_maximize'));
+document.getElementById('closeBtn').addEventListener('click',()=>apiCall('close'));
 const bar=document.getElementById('titlebar');let dragging=false;
-bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(e.target.closest('#brand')||e.target===bar||e.target.id==='caption'||e.target.id==='dragspace'){dragging=true;bar.setPointerCapture(e.pointerId);window.pywebview?.api?.begin_drag(e.screenX,e.screenY)}});
-bar.addEventListener('pointermove',e=>{if(dragging)window.pywebview?.api?.move_drag(e.screenX,e.screenY)});
-bar.addEventListener('pointerup',()=>{dragging=false;window.pywebview?.api?.end_drag()});
-bar.addEventListener('pointercancel',()=>{dragging=false;window.pywebview?.api?.end_drag()});
+bar.addEventListener('pointerdown',async e=>{
+ if(e.target.closest('button'))return;
+ if(e.target.closest('#brand')||e.target===bar||e.target.id==='caption'||e.target.id==='dragspace'){
+  dragging=true;bar.setPointerCapture(e.pointerId);
+  try{const api=await apiReady;api.begin_drag(e.screenX,e.screenY)}catch(error){console.error(error)}
+ }
+});
+bar.addEventListener('pointermove',async e=>{if(dragging){try{const api=await apiReady;api.move_drag(e.screenX,e.screenY)}catch(error){console.error(error)}}});
+const stopDrag=async()=>{dragging=false;try{const api=await apiReady;api.end_drag()}catch(error){console.error(error)}};
+bar.addEventListener('pointerup',stopDrag);
+bar.addEventListener('pointercancel',stopDrag);
 </script></body></html>
