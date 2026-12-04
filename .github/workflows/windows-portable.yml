@@ -23,6 +23,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate messenger JavaScript
+        run: node -e "const fs=require('fs'),vm=require('vm'),html=fs.readFileSync('index.html','utf8'),scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];if(!scripts.length)throw new Error('Inline script not found');for(const script of scripts)new vm.Script(script[1]);console.log('Inline JavaScript syntax OK')"
       - name: Install dependencies
         run: npm install
       - name: Build portable executable
