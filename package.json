@@ -1,0 +1,40 @@
+{
+  "name": "down-messenger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Down Messenger desktop portable build",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "39.2.7",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "dev.bdfka.down",
+    "productName": "Down",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "electron/main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Down-Portable-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Down-Portable-${version}-${arch}.${ext}"
+    }
+  }
+}
