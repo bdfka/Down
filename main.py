@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import sys
 import threading
+from pathlib import Path
 import webview
 
 
@@ -9,6 +11,7 @@ class WindowApi:
         self.window = None
         self._drag_origin = None
         self._lock = threading.Lock()
+        self._maximized = False
 
     def attach(self, window):
         self.window = window
@@ -21,10 +24,12 @@ class WindowApi:
     def toggle_maximize(self):
         if not self.window:
             return False
-        if self.window.is_maximized:
+        if self._maximized:
             self.window.restore()
+            self._maximized = False
             return False
         self.window.maximize()
+        self._maximized = True
         return True
 
     def close(self):
@@ -33,7 +38,7 @@ class WindowApi:
         return True
 
     def begin_drag(self, screen_x, screen_y):
-        if not self.window or self.window.is_maximized:
+        if not self.window or self._maximized:
             return False
         with self._lock:
             self._drag_origin = (int(screen_x), int(screen_y), *self.window.get_position())
@@ -56,9 +61,11 @@ class WindowApi:
 
 def main():
     api = WindowApi()
+    base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    shell_path = base_dir / "desktop.html"
     window = webview.create_window(
         "Down",
-        "desktop.html",
+        str(shell_path),
         width=1440,
         height=900,
         min_size=(760, 520),
