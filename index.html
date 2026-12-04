@@ -204,5 +204,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 document.addEventListener('contextmenu',e=>{if(e.target.id!=='in')return;e.preventDefault();if(!me().prem)return toast('Форматирование — с подпиской Down+');const m=$('#cm')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'cm'}));m.innerHTML=[['**','Жирный'],['__','Курсив'],['~~','Зачёркнутый'],['`','Моно'],['||','Спойлер']].map(([t,l])=>`<button data-a="wr" data-v="${t}">${l}</button>`).join('');m.style.left=Math.min(e.clientX,innerWidth-170)+'px';m.style.top=Math.min(e.clientY,innerHeight-210)+'px';m.className='show'});
 document.addEventListener('click',()=>{const m=$('#cm');if(m)m.className=''},true);
 window.addEventListener('storage',e=>{if(e.key==='down_db'&&e.newValue){try{DB=JSON.parse(e.newValue)}catch(x){return}if(S.ses&&!me()){ACT.out()}else if(S.ses){rItems();rMsgs()}}});
-if(S.ses)ensureSystemBots();app();if(sb){sb.auth.getSession().then(({data})=>{if(data.session)activateOnline(data.session);else{S.ses=null;S.uid=null;LS.s('down_ses','');app()}});sb.auth.onAuthStateChange((event,session)=>{if(session&&event!=='INITIAL_SESSION')setTimeout(()=>activateOnline(session),0);else if(event==='SIGNED_OUT'){S.ses=null;S.uid=null;LS.s('down_ses','');app()}})}
+if(S.ses)ensureSystemBots();app();
+// Keep the Render web service warm while this page is open: one lightweight request every 3 minutes.
+setInterval(()=>{fetch('/',{method:'HEAD',cache:'no-store',credentials:'same-origin'}).catch(()=>{})},180000);
+if(sb){sb.auth.getSession().then(({data})=>{if(data.session)activateOnline(data.session);else{S.ses=null;S.uid=null;LS.s('down_ses','');app()}});sb.auth.onAuthStateChange((event,session)=>{if(session&&event!=='INITIAL_SESSION')setTimeout(()=>activateOnline(session),0);else if(event==='SIGNED_OUT'){S.ses=null;S.uid=null;LS.s('down_ses','');app()}})}
 </script></body></html>
