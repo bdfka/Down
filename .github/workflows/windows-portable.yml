@@ -3,14 +3,12 @@ name: Windows Portable
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
-      - 'package.json'
-      - 'electron/**'
-      - '.github/workflows/windows-portable.yml'
+      - "package.json"
+      - "electron/**"
+      - ".github/workflows/windows-portable.yml"
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: read
