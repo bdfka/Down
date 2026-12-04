@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -35,3 +35,12 @@ jobs:
           path: Down-Windows-WebView-Portable.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest Windows download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: portable-${{ github.run_number }}
+          name: Down Windows Portable ${{ github.run_number }}
+          files: Down-Windows-WebView-Portable.zip
+          make_latest: true
+          fail_on_unmatched_files: true
