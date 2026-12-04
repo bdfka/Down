@@ -10,11 +10,13 @@
 .winbtn:hover{background:#ffffff16;color:white}.winbtn.close:hover{background:#e5484d;color:white}#content{flex:1;min-height:0;background:#090b12}iframe{width:100%;height:100%;border:0;display:block;background:#090b12}
 </style></head>
 <body><div id="shell"><header id="titlebar"><div id="brand"><span class="logo">D</span><span>Down</span></div><span id="caption">Messenger</span><div id="dragspace" aria-hidden="true"></div>
+<button class="winbtn reload" title="Перезагрузить" aria-label="Перезагрузить" onclick="reloadMessenger()">↻</button>
 <button class="winbtn" title="Свернуть" aria-label="Свернуть" onclick="window.pywebview.api.minimize()">−</button>
 <button class="winbtn" title="Развернуть" aria-label="Развернуть" onclick="window.pywebview.api.toggle_maximize()">□</button>
 <button class="winbtn close" title="Закрыть" aria-label="Закрыть" onclick="window.pywebview.api.close()">×</button></header>
-<main id="content"><iframe src="https://down-messenger.onrender.com/" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay"></iframe></main></div>
+<main id="content"><iframe id="messengerFrame" src="https://down-messenger.onrender.com/messenger.html" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay"></iframe></main></div>
 <script>
+function reloadMessenger(){const frame=document.getElementById('messengerFrame');if(frame)frame.contentWindow.location.reload()}
 const bar=document.getElementById('titlebar');let dragging=false;
 bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(e.target.closest('#brand')||e.target===bar||e.target.id==='caption'||e.target.id==='dragspace'){dragging=true;bar.setPointerCapture(e.pointerId);window.pywebview?.api?.begin_drag(e.screenX,e.screenY)}});
 bar.addEventListener('pointermove',e=>{if(dragging)window.pywebview?.api?.move_drag(e.screenX,e.screenY)});
