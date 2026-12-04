@@ -25,7 +25,6 @@ jobs:
           node-version: 22
       - name: Validate messenger JavaScript
         run: node -e "const fs=require('fs'),vm=require('vm'),h=fs.readFileSync('index.html','utf8'),a=h.indexOf('<script>',h.indexOf('supabase-js')),b=h.indexOf('</script>',a),js=h.slice(a+8,b);if(a<0||b<0)throw new Error('Inline script not found');new vm.Script(js);console.log('Inline JavaScript syntax OK')"
-        run: node -e "const fs=require('fs'),vm=require('vm'),html=fs.readFileSync('index.html','utf8'),scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];if(!scripts.length)throw new Error('Inline script not found');for(const script of scripts)new vm.Script(script[1]);console.log('Inline JavaScript syntax OK')"
       - name: Install dependencies
         run: npm install
       - name: Build portable executable
