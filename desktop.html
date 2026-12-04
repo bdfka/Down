@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Down</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090b12;color:#f5f7fb;font:13px Inter,"Segoe UI",sans-serif}
+#shell{height:100%;display:flex;flex-direction:column;border:1px solid #293142;border-radius:12px;overflow:hidden;background:#090b12}
+#titlebar{height:42px;flex:0 0 42px;display:flex;align-items:center;gap:11px;padding:0 9px 0 14px;background:linear-gradient(110deg,#171d2a,#101521);border-bottom:1px solid #283044;user-select:none}
+#brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.2px;white-space:nowrap}.logo{width:23px;height:23px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(140deg,#9b8cff,#5d72f5);box-shadow:0 2px 12px #7668ff66;font-size:13px}
+#caption{color:#7f8ba3;font-size:11px;margin-left:4px;white-space:nowrap}#dragspace{height:100%;flex:1;cursor:default}
+.winbtn{width:38px;height:29px;border:0;border-radius:7px;background:transparent;color:#aeb8ca;display:grid;place-items:center;font-size:15px;cursor:pointer}
+.winbtn:hover{background:#ffffff16;color:white}.winbtn.close:hover{background:#e5484d;color:white}#content{flex:1;min-height:0;background:#090b12}iframe{width:100%;height:100%;border:0;display:block;background:#090b12}
+</style></head>
+<body><div id="shell"><header id="titlebar"><div id="brand"><span class="logo">D</span><span>Down</span></div><span id="caption">Messenger</span><div id="dragspace" aria-hidden="true"></div>
+<button class="winbtn" title="Свернуть" aria-label="Свернуть" onclick="window.pywebview.api.minimize()">−</button>
+<button class="winbtn" title="Развернуть" aria-label="Развернуть" onclick="window.pywebview.api.toggle_maximize()">□</button>
+<button class="winbtn close" title="Закрыть" aria-label="Закрыть" onclick="window.pywebview.api.close()">×</button></header>
+<main id="content"><iframe src="https://down-messenger.onrender.com/" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay"></iframe></main></div>
+<script>
+const bar=document.getElementById('titlebar');let dragging=false;
+bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(e.target.closest('#brand')||e.target===bar||e.target.id==='caption'||e.target.id==='dragspace'){dragging=true;bar.setPointerCapture(e.pointerId);window.pywebview?.api?.begin_drag(e.screenX,e.screenY)}});
+bar.addEventListener('pointermove',e=>{if(dragging)window.pywebview?.api?.move_drag(e.screenX,e.screenY)});
+bar.addEventListener('pointerup',()=>{dragging=false;window.pywebview?.api?.end_drag()});
+bar.addEventListener('pointercancel',()=>{dragging=false;window.pywebview?.api?.end_drag()});
+</script></body></html>
