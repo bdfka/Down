@@ -53,8 +53,8 @@ Down — веб-мессенджер на исходном интерфейсе 
 Локальный запуск (Python 3.12+):
 
 ```bash
-pip install -r requirements.txt
-python main.py
+pip install -r portable/requirements.txt
+python portable/main.py
 ```
 
 
