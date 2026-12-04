@@ -174,7 +174,8 @@ const st=u.bf;
 if(t==='/cancel'){u.bf=null;save();r='Действие отменено.'}
 else if(t.startsWith('/addusername ')){
 const x=t.split(/\s+/)[1]?.replace(/^@/,'').toLowerCase(),v=U(x);
-if(!ownsBot(v))r='Бот не найден или он не твой. Формат: /addusername @твой_бот';
+if(!S.uid)r='Войди в аккаунт для покупки username.';
+else if(!ownsBot(v))r='Бот не найден или он не твой. Формат: /addusername @твой_бот';
 else{u.bf={s:3,bot:x};save();r='Введи дополнительный username для @'+x+' (3–20 символов, a-z, 0-9, _). Я рассчитаю цену.'}
 }
 else if(t==='/confirmusername'){
@@ -200,7 +201,7 @@ else if(st&&st.s===2){const x=t.replace('@','').toLowerCase();if(!/^[a-z0-9_]{3,
 else if(st&&st.s===3){
 const x=t.replace(/^@/,'').toLowerCase();
 if(!/^[a-z0-9_]{3,20}$/.test(x))r='Некорректный username. Используй 3–20 символов: a-z, 0-9 и _.';
-else{const {data,error}=await sb.rpc('quote_bot_username',{p_bot_username:st.bot,p_username:x});if(error)r='Не удалось оценить username: '+error.message;else{u.bf={s:4,bot:st.bot,username:x,quote:data};const factors=(data.factors||[]).length?'\nОсобенности: '+data.factors.join(', '):'\nОбычный username';r='Оценка @'+x+': '+data.price+' ◈ ('+data.length+' символов)'+factors+'\nПодтвердить покупку: /confirmusername\nОтмена: /cancel'}}
+else{await persistRemoteState();const {data,error}=await sb.rpc('quote_bot_username',{p_bot_username:st.bot,p_username:x});if(error)r='Не удалось оценить username: '+error.message;else{u.bf={s:4,bot:st.bot,username:x,quote:data};const factors=(data.factors||[]).length?'\nОсобенности: '+data.factors.join(', '):'\nОбычный username';r='Оценка @'+x+': '+data.price+' ◈ ('+data.length+' символов)'+factors+'\nПодтвердить покупку: /confirmusername\nОтмена: /cancel'}}
 }
 else if(st&&st.s===4)r='Оценка уже готова: @'+st.username+' — '+st.quote.price+' ◈. Напиши /confirmusername для покупки или /cancel.';
 else if(t==='/mybots'){const l=Object.values(DB.users).filter(x=>ownsBot(x)).map(x=>'@'+x.u+' — '+x.name);r=l.join('\n')||'Ботов нет. /newbot'}
