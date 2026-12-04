@@ -6,6 +6,7 @@ on:
     tags: ["v*"]
     paths:
       - "package.json"
+      - "index.html"
       - "electron/**"
       - ".github/workflows/windows-portable.yml"
   workflow_dispatch:
