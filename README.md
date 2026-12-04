@@ -39,23 +39,24 @@ Down — веб-мессенджер на исходном интерфейсе 
 Таблицы и RLS уже созданы в связанном Supabase-проекте. Дополнительная миграция индексов поиска находится в `supabase/migrations/20261204000100_contact_search_indexes.sql`. Не запускайте её повторно вручную в другом проекте без проверки исходной схемы.
 
 
-## Windows Portable
+## Windows Portable (Python WebView)
 
-Для Windows x64 настроена сборка Electron Portable. Она создаёт один переносимый `.exe`, который не требует установки.
+Портативная Windows x64 версия — оболочка на Python + pywebview с собственной шапкой окна. Она открывает актуальный веб-клиент Down с Render, а не локальную копию HTML. Поэтому интерфейс, вход, админ-панель, исправления и данные такие же, как в веб-версии; права администратора проверяются сервером после входа.
 
-- В GitHub откройте **Actions → Windows Portable → Run workflow**.
-- Дождитесь завершения сборки.
-- В разделе Artifacts скачайте **Down-Windows-Portable** и распакуйте архив.
-- Запустите `Down-Portable-1.0.0-x64.exe`.
+- Откройте **Actions → Windows Python WebView Portable → Run workflow**.
+- Скачайте Artifact **Down-Windows-WebView-Portable** и распакуйте ZIP.
+- Запустите `Down.exe` внутри папки `Down`.
+- Требуется WebView2 Runtime (обычно уже установлен в Windows 10/11).
 
-Локальная сборка (Node.js 22 или совместимая версия):
+Это portable-папка, а не один самораспаковывающийся EXE: рядом с `Down.exe` находятся runtime-файлы. Приложение использует интернет и открывает `https://down-messenger.onrender.com/`.
+
+Локальный запуск (Python 3.12+):
 
 ```bash
-npm install
-npm run dist:win
+pip install -r requirements.txt
+python main.py
 ```
 
-Готовый файл появится в `release/`. Сборка использует тот же `index.html`, что и веб-сайт; аккаунты и данные синхронизируются через Supabase.
 
 ## Боты
 
