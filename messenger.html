@@ -494,6 +494,100 @@ async function playFreeMusic(id){
   const audio=$('#freeMusicAudio');if(audio)audio.play().catch(()=>{});
  }catch(err){player.innerHTML='<div class="music-player-empty">'+esc(err.message||'Не удалось открыть трек')+'</div>'}
 }
+
+let shortsLoadSeq=0,shortsCache=[],shortsFeedMode='all';
+function shortPublicUrl(path){return sb.storage.from('werw-shorts').getPublicUrl(path).data.publicUrl}
+function renderShortsFeed(){
+ const box=$('#items');if(!box)return;
+ let rows=shortsCache.slice();if(shortsFeedMode==='following')rows=rows.filter(x=>x.following);
+ const head='<div class="shorts-head"><div><b>Werw Shorts</b><small>Короткие видео сообщества</small></div><div class="shorts-head-actions"><button data-a="shortFeed" data-v="all" class="'+(shortsFeedMode==='all'?'on':'')+'">Для вас</button><button data-a="shortFeed" data-v="following" class="'+(shortsFeedMode==='following'?'on':'')+'">Подписки</button><button class="short-publish" data-a="shortCreate">＋</button></div></div>';
+ const cards=rows.map(x=>{
+  const p=x.profiles||{},url=shortPublicUrl(x.video_path);
+  return '<article class="short-card" data-short="'+x.id+'"><div class="short-video-wrap"><video src="'+esc(url)+'" controls playsinline preload="metadata"></video></div><div class="short-info"><div class="short-author"><button data-a="profile" data-v="'+esc(p.username||'')+'">@'+esc(p.username||'user')+'</button><button class="short-follow '+(x.following?'on':'')+'" data-a="shortFollow" data-v="'+x.owner_id+'">'+(x.following?'Вы подписаны':'Подписаться')+'</button></div><b class="short-title">'+esc(x.title||'Без названия')+'</b><p>'+esc(x.caption||'')+'</p><div class="short-actions"><button class="'+(x.liked?'on':'')+'" data-a="shortLike" data-v="'+x.id+'">♥ <small>'+x.likesCount+'</small></button><button data-a="shortComments" data-v="'+x.id+'">▢ <small>'+x.commentsCount+'</small></button><button class="'+(x.reposted?'on':'')+'" data-a="shortRepost" data-v="'+x.id+'">↻ <small>'+x.repostsCount+'</small></button><button data-a="shortShare" data-v="'+x.id+'">↗ <small>'+x.sharesCount+'</small></button><button data-a="shortForward" data-v="'+x.id+'">➤ <small>В чат</small></button></div><small class="short-date">'+new Date(x.created_at).toLocaleDateString('ru-RU')+'</small></div></article>';
+ }).join('');
+ box.innerHTML=head+(cards||'<div class="shorts-empty"><div>▶</div><b>'+(shortsFeedMode==='following'?'Пока нет видео от подписок':'Здесь пока пусто')+'</b><p>Опубликуй первый короткий ролик или подпишись на авторов.</p><button class="pri" data-a="shortCreate">Опубликовать шортс</button></div>');
+}
+async function rShorts(){
+ const box=$('#items');if(!box)return;$('#root').className='shorts-mode';box.innerHTML='<div class="shorts-loading">Загружаем Shorts…</div>';
+ const seq=++shortsLoadSeq;
+ const {data,error}=await sb.from('shorts').select('id,owner_id,title,caption,video_path,created_at,profiles!shorts_owner_id_fkey(username,display_name,avatar_emoji,avatar_color,avatar_path,is_verified)').order('created_at',{ascending:false}).limit(50);
+ if(seq!==shortsLoadSeq)return;
+ if(error){box.innerHTML='<div class="shorts-empty"><b>Не удалось загрузить Shorts</b><p>'+esc(error.message)+'</p></div>';return}
+ const rows=data||[],ids=rows.map(x=>x.id),owners=[...new Set(rows.map(x=>x.owner_id))];
+ if(!ids.length){shortsCache=[];renderShortsFeed();return}
+ const [likes,comments,reposts,shares,follows]=await Promise.all([
+  sb.from('shorts_likes').select('short_id,user_id').in('short_id',ids),
+  sb.from('shorts_comments').select('short_id').in('short_id',ids),
+  sb.from('shorts_reposts').select('short_id,user_id').in('short_id',ids),
+  sb.from('shorts_shares').select('short_id').in('short_id',ids),
+  sb.from('shorts_follows').select('creator_id,follower_id').in('creator_id',owners)
+ ]);
+ if(seq!==shortsLoadSeq)return;
+ const countBy=(arr,key)=>{const o={};(arr||[]).forEach(x=>o[x[key]]=(o[x[key]]||0)+1);return o};
+ const lc=countBy(likes.data,'short_id'),cc=countBy(comments.data,'short_id'),rc=countBy(reposts.data,'short_id'),sc=countBy(shares.data,'short_id');
+ const liked=new Set((likes.data||[]).filter(x=>x.user_id===S.uid).map(x=>x.short_id)),reposted=new Set((reposts.data||[]).filter(x=>x.user_id===S.uid).map(x=>x.short_id)),followed=new Set((follows.data||[]).filter(x=>x.follower_id===S.uid).map(x=>x.creator_id));
+ shortsCache=rows.map(x=>Object.assign({},x,{liked:liked.has(x.id),reposted:reposted.has(x.id),following:followed.has(x.owner_id),likesCount:lc[x.id]||0,commentsCount:cc[x.id]||0,repostsCount:rc[x.id]||0,sharesCount:sc[x.id]||0}));
+ renderShortsFeed();
+}
+function shortCreate(){md('<h3>Опубликовать шортс</h3><p class="hint">Добавь вертикальное видео, название и описание. Поддерживаются MP4, WebM и MOV, до 150 МБ.</p><label>Название</label><input id="shortTitle" maxlength="120" placeholder="Например, Мой игровой момент"><label>Описание</label><textarea id="shortCaption" rows="3" maxlength="2000" placeholder="Расскажи о видео…"></textarea><label>Видеофайл</label><input id="shortFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v"><button class="pri" data-a="shortPublish">Опубликовать</button>')}
+async function shortPublish(){
+ const file=$('#shortFile')?.files?.[0],title=$('#shortTitle')?.value.trim()||'',caption=$('#shortCaption')?.value.trim()||'';
+ if(!S.uid)return toast('Войди в аккаунт');if(!file)return toast('Выбери видео');if(!file.type.startsWith('video/'))return toast('Нужен видеофайл');if(file.size>157286400)return toast('Видео больше 150 МБ');
+ const ext=(file.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4',path=S.uid+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+ const btn=$('#md .pri');if(btn){btn.disabled=true;btn.textContent='Загружаю…'}
+ const {error:uploadError}=await sb.storage.from('werw-shorts').upload(path,file,{contentType:file.type,upsert:false});
+ if(uploadError){if(btn){btn.disabled=false;btn.textContent='Опубликовать'}return toast('Не удалось загрузить видео: '+uploadError.message)}
+ const {error}=await sb.from('shorts').insert({owner_id:S.uid,title,caption,video_path:path});
+ if(error){await sb.storage.from('werw-shorts').remove([path]);if(btn){btn.disabled=false;btn.textContent='Опубликовать'}return toast('Не удалось опубликовать: '+error.message)}
+ ACT.close();toast('Шортс опубликован');rShorts();
+}
+async function shortLike(e){
+ const x=shortsCache.find(v=>v.id===e.dataset.v);if(!x)return;
+ const {error}=x.liked?await sb.from('shorts_likes').delete().eq('short_id',x.id).eq('user_id',S.uid):await sb.from('shorts_likes').insert({short_id:x.id,user_id:S.uid});
+ if(error)return toast('Не удалось изменить лайк: '+error.message);x.liked=!x.liked;x.likesCount+=x.liked?1:-1;renderShortsFeed();
+}
+async function shortFollow(e){
+ const id=e.dataset.v,x=shortsCache.find(v=>v.owner_id===id);if(!x||id===S.uid)return;
+ const {error}=x.following?await sb.from('shorts_follows').delete().eq('follower_id',S.uid).eq('creator_id',id):await sb.from('shorts_follows').insert({follower_id:S.uid,creator_id:id});
+ if(error)return toast('Не удалось изменить подписку: '+error.message);
+ shortsCache.forEach(v=>{if(v.owner_id===id)v.following=!v.following});renderShortsFeed();toast(x.following?'Подписка оформлена':'Вы отписались');
+}
+async function shortRepost(e){
+ const x=shortsCache.find(v=>v.id===e.dataset.v);if(!x)return;
+ const {error}=x.reposted?await sb.from('shorts_reposts').delete().eq('short_id',x.id).eq('user_id',S.uid):await sb.from('shorts_reposts').insert({short_id:x.id,user_id:S.uid});
+ if(error)return toast('Не удалось сделать репост: '+error.message);x.reposted=!x.reposted;x.repostsCount+=x.reposted?1:-1;renderShortsFeed();toast(x.reposted?'Добавлено в ваши репосты':'Репост отменён');
+}
+async function shortShare(e){
+ const x=shortsCache.find(v=>v.id===e.dataset.v);if(!x)return;const url=shortPublicUrl(x.video_path);
+ await sb.from('shorts_shares').insert({short_id:x.id,user_id:S.uid,kind:'share'});x.sharesCount++;renderShortsFeed();
+ try{if(navigator.share)await navigator.share({title:x.title||'Werw Shorts',text:x.caption||'Смотри короткое видео в Werw',url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);toast('Ссылка скопирована')}else prompt('Ссылка на видео:',url)}catch(err){if(err.name!=='AbortError')toast('Не удалось поделиться')}
+}
+async function shortForward(e){
+ const x=shortsCache.find(v=>v.id===e.dataset.v);if(!x)return;const chats=Object.values(DB.chats).filter(c=>c.online&&c.m.includes(S.ses));
+ md('<h3>Переслать в чат</h3>'+(chats.length?chats.map(c=>'<button class="short-forward-row" data-a="shortForwardTo" data-v="'+x.id+'|'+c.id+'"><b>'+esc(c.name||ci(c).n)+'</b><small>@'+esc(c.u||'чат')+'</small></button>').join(''):'<p class="hint">Нет доступных облачных чатов для пересылки.</p>'));
+}
+async function shortForwardTo(e){
+ const [shortId,chatId]=e.dataset.v.split('|'),x=shortsCache.find(v=>v.id===shortId),c=DB.chats[chatId];if(!x||!c||!c.online)return toast('Чат недоступен');
+ const url=shortPublicUrl(x.video_path),body='🎬 '+(x.title||'Шортс')+'\n'+(x.caption||'')+'\n'+url;
+ const {data,error}=await sb.from('messages').insert({conversation_id:chatId,sender_id:S.uid,body,kind:'text'}).select('id,created_at').single();
+ if(error)return toast('Не удалось переслать: '+error.message);
+ c.msgs.push({id:data.id,f:S.ses,t:body,k:'t',ts:Date.parse(data.created_at)||Date.now()});
+ await sb.from('shorts_shares').insert({short_id:shortId,user_id:S.uid,kind:'forward',target_conversation_id:chatId});
+ ACT.close();S.tab='chats';S.cur=chatId;app();toast('Шортс переслан в чат');
+}
+async function shortComments(e){
+ const id=e.dataset.v;const {data,error}=await sb.from('shorts_comments').select('id,body,created_at,user_id,profiles!shorts_comments_user_id_fkey(username,display_name)').eq('short_id',id).order('created_at',{ascending:false}).limit(100);
+ if(error)return toast('Не удалось загрузить комментарии: '+error.message);
+ const html=(data||[]).map(c=>'<div class="short-comment"><b>@'+esc(c.profiles?.username||'user')+'</b><p>'+esc(c.body)+'</p><small>'+new Date(c.created_at).toLocaleString('ru-RU')+'</small></div>').join('');
+ md('<h3>Комментарии</h3><div class="short-comments-list">'+(html||'<p class="hint">Комментариев пока нет</p>')+'</div><textarea id="shortCommentBody" rows="2" maxlength="1500" placeholder="Написать комментарий…"></textarea><button class="pri" data-a="shortCommentSend" data-v="'+id+'">Отправить</button>');
+}
+async function shortCommentSend(e){
+ const body=$('#shortCommentBody')?.value.trim()||'';if(!body)return toast('Напиши комментарий');
+ const {error}=await sb.from('shorts_comments').insert({short_id:e.dataset.v,user_id:S.uid,body});
+ if(error)return toast('Не удалось отправить комментарий: '+error.message);
+ const x=shortsCache.find(v=>v.id===e.dataset.v);if(x)x.commentsCount++;toast('Комментарий добавлен');shortComments({dataset:{v:e.dataset.v}});renderShortsFeed();
+}
+
 function musicBottomNav(){
  const root=$('#root');if(!root||!S.ses)return;
  let nav=$('#musicBottomNav');if(!nav){nav=document.createElement('nav');nav.id='musicBottomNav';nav.className='music-bottom-nav';root.appendChild(nav)}
