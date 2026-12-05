@@ -1,10 +1,22 @@
 from __future__ import annotations
 
-import sys
-import threading
+import json
 import os
-from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
+
 import webview
+
+
+RELEASES_API = "https://api.github.com/repos/bdfka/Down/releases?per_page=50"
+ARCHIVE_NAME = "Down-Windows-WebView-Portable.zip"
+MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
 
 
 class WindowApi:
@@ -59,6 +71,110 @@ class WindowApi:
             self._drag_origin = None
         return True
 
+    @staticmethod
+    def _latest_release():
+        request = urllib.request.Request(
+            RELEASES_API,
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "Werw-Portable-Updater"},
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            releases = json.loads(response.read().decode("utf-8"))
+        portable = [r for r in releases if isinstance(r.get("tag_name"), str)
+                    and r["tag_name"].startswith("portable-")
+                    and r["tag_name"][9:].isdigit()]
+        portable.sort(key=lambda r: int(r["tag_name"][9:]), reverse=True)
+        for release in portable:
+            asset = next((a for a in release.get("assets", [])
+                          if a.get("name") == ARCHIVE_NAME and a.get("browser_download_url")), None)
+            if asset:
+                return release, asset
+        return None, None
+
+    def check_update(self, current_version):
+        try:
+            release, asset = self._latest_release()
+            if not release:
+                return {"update_available": False, "latest_version": "Выпусков пока нет"}
+            latest = release["tag_name"]
+            current_num = int(current_version[9:]) if isinstance(current_version, str) and current_version.startswith("portable-") and current_version[9:].isdigit() else -1
+            latest_num = int(latest[9:])
+            return {
+                "update_available": latest_num > current_num,
+                "latest_version": latest,
+                "download_url": asset["browser_download_url"],
+            }
+        except Exception as exc:
+            return {"update_available": False, "error": str(exc)}
+
+    def install_update(self, download_url, version):
+        try:
+            if not isinstance(download_url, str) or not download_url.startswith("https://github.com/"):
+                return {"scheduled": False, "error": "Недопустимый адрес архива"}
+            if not isinstance(version, str) or not version.startswith("portable-") or not version[9:].isdigit():
+                return {"scheduled": False, "error": "Некорректная версия"}
+            install_dir = Path(sys.executable).resolve().parent
+            if not (install_dir / "Werw.exe").is_file():
+                return {"scheduled": False, "error": "Не найден Werw.exe. Распакуй Portable в отдельную папку и запусти приложение оттуда."}
+
+            data_dir = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home()) / "Werw" / "updates"
+            data_dir.mkdir(parents=True, exist_ok=True)
+            work_dir = Path(tempfile.mkdtemp(prefix="werw-update-", dir=str(data_dir)))
+            archive_path = work_dir / "update.zip"
+            request = urllib.request.Request(download_url, headers={"User-Agent": "Werw-Portable-Updater"})
+            with urllib.request.urlopen(request, timeout=90) as response, archive_path.open("wb") as out:
+                total = 0
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ARCHIVE_BYTES:
+                        raise ValueError("Архив превышает допустимый размер")
+                    out.write(chunk)
+
+            stage_dir = work_dir / "staged"
+            stage_dir.mkdir()
+            with zipfile.ZipFile(archive_path) as archive:
+                for item in archive.infolist():
+                    name = item.filename.replace("\\", "/")
+                    relative = PurePosixPath(name)
+                    if relative.is_absolute() or ".." in relative.parts:
+                        raise ValueError("В архиве обнаружен небезопасный путь")
+                    target = stage_dir.joinpath(*relative.parts)
+                    if item.is_dir():
+                        target.mkdir(parents=True, exist_ok=True)
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        with archive.open(item) as src, target.open("wb") as dst:
+                            shutil.copyfileobj(src, dst)
+            staged_exe = stage_dir / "Werw.exe"
+            if not staged_exe.is_file() or not (stage_dir / "_internal").is_dir():
+                raise ValueError("Архив не похож на корректную сборку Werw Portable")
+
+            script = work_dir / "apply-update.cmd"
+            pid = os.getpid()
+            target = str(install_dir)
+            stage = str(stage_dir)
+            exe = str(install_dir / "Werw.exe")
+            script.write_text(
+                "@echo off\r\n"
+                f'powershell -NoProfile -ExecutionPolicy Bypass -Command "while(Get-Process -Id {pid} -ErrorAction SilentlyContinue){{Start-Sleep -Seconds 1}}"\r\n'
+                f'robocopy "{stage}" "{target}" /E /R:2 /W:1 /NFL /NDL /NJH /NJS >nul\r\n'
+                "if %ERRORLEVEL% GEQ 8 exit /b %ERRORLEVEL%\r\n"
+                f'start "" "{exe}"\r\n'
+                f'timeout /t 3 /nobreak >nul\r\n'
+                f'rmdir /s /q "{work_dir}"\r\n',
+                encoding="utf-8",
+            )
+            flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+            subprocess.Popen(["cmd.exe", "/c", str(script)], cwd=str(install_dir),
+                             creationflags=flags, close_fds=True)
+            if self.window:
+                self.window.destroy()
+            return {"scheduled": True, "version": version}
+        except Exception as exc:
+            return {"scheduled": False, "error": str(exc)}
+
 
 def main():
     api = WindowApi()
@@ -77,9 +193,9 @@ def main():
         text_select=True,
     )
     api.attach(window)
-    # Persist Supabase auth cookies and messenger localStorage (theme/settings).
-    app_data = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA') or Path.home())
-    storage_dir = app_data / 'Werw' / 'WebView'
+    # Keep WebView cookies, auth session and local preferences outside the replaceable app folder.
+    app_data = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home())
+    storage_dir = app_data / "Werw" / "WebView"
     storage_dir.mkdir(parents=True, exist_ok=True)
     webview.start(debug=False, http_server=False, private_mode=False, storage_path=str(storage_dir))
 
