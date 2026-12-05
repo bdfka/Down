@@ -1,6 +1,11 @@
 package app.down.messenger;
 import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.os.Build;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -11,12 +16,16 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
  private WebView web;
  private PermissionRequest pendingRequest;
  private static final int MEDIA_PERMISSION_REQUEST=41;
+ private static final int NOTIFICATION_PERMISSION_REQUEST=42;
+ private static final String UPDATE_CHANNEL="werw_updates";
+ private String pendingNotificationTitle,pendingNotificationBody;
  private static final String APP_URL="https://down-messenger.onrender.com/mobile.html";
  private boolean pageReady=false;
  private String pendingShareText;
@@ -33,6 +42,8 @@ public class MainActivity extends Activity {
   s.setDatabaseEnabled(true);
   s.setMediaPlaybackRequiresUserGesture(false);
   s.setSupportZoom(false);
+  web.addJavascriptInterface(new WebAppBridge(),"WerwNative");
+  createNotificationChannel();
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     String url=request.getUrl().toString();
@@ -65,6 +76,32 @@ public class MainActivity extends Activity {
   receiveShare(getIntent());
  }
 
+
+ private void createNotificationChannel(){
+  if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
+   NotificationChannel channel=new NotificationChannel(UPDATE_CHANNEL,"Обновления Werw",NotificationManager.IMPORTANCE_DEFAULT);
+   channel.setDescription("Уведомления о новых версиях Werw");
+   getSystemService(NotificationManager.class).createNotificationChannel(channel);
+  }
+ }
+ private void postUpdateNotification(String title,String body){
+  NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+  Intent intent=new Intent(this,MainActivity.class);intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+  PendingIntent pending=PendingIntent.getActivity(this,7,intent,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
+  Notification.Builder builder=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O?new Notification.Builder(this,UPDATE_CHANNEL):new Notification.Builder(this);
+  builder.setSmallIcon(getApplicationInfo().icon).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pending).setAutoCancel(true);
+  manager.notify(7001,builder.build());
+ }
+ private class WebAppBridge{
+  @JavascriptInterface public void showNotification(String title,String body){
+   runOnUiThread(()->{
+    pendingNotificationTitle=title==null?"Werw":title;pendingNotificationBody=body==null?"":body;
+    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFICATION_PERMISSION_REQUEST);return;}
+    postUpdateNotification(pendingNotificationTitle,pendingNotificationBody);
+   });
+  }
+ }
+
  private void receiveShare(Intent intent){
   if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
   CharSequence shared=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
@@ -89,6 +126,7 @@ public class MainActivity extends Activity {
 
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
   super.onRequestPermissionsResult(code,permissions,results);
+  if(code==NOTIFICATION_PERMISSION_REQUEST){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED&&pendingNotificationTitle!=null)postUpdateNotification(pendingNotificationTitle,pendingNotificationBody);return;}
   if(code==MEDIA_PERMISSION_REQUEST&&pendingRequest!=null){
    boolean ok=true;
    for(int r:results)if(r!=PackageManager.PERMISSION_GRANTED)ok=false;
