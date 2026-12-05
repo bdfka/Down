@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 import webview
 
 
-RELEASES_API = "https://api.github.com/repos/bdfka/Down/releases?per_page=15"
+RELEASES_FEED = "https://github.com/bdfka/Down/releases.atom"
 ARCHIVE_NAME = "Down-Windows-WebView-Portable.zip"
 MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
 
@@ -72,30 +72,34 @@ class WindowApi:
 
     @staticmethod
     def _latest_release():
-        portable = []
-        # GitHub's release list also contains Android/other releases. Fetch pages
-        # until exhausted so unrelated releases cannot hide the newest Portable tag.
-        for page in range(1, 11):
-            url = f"https://api.github.com/repos/bdfka/Down/releases?per_page=100&page={page}"
-            request = urllib.request.Request(
-                url,
-                headers={"Accept": "application/vnd.github+json", "User-Agent": "Werw-Portable-Updater"},
-            )
-            with urllib.request.urlopen(request, timeout=10) as response:
-                releases = json.loads(response.read().decode("utf-8"))
-            if not releases:
-                break
-            portable.extend(r for r in releases if isinstance(r.get("tag_name"), str)
-                            and r["tag_name"].startswith("portable-")
-                            and r["tag_name"][9:].isdigit())
-            if len(releases) < 100:
-                break
-        portable.sort(key=lambda r: int(r["tag_name"][9:]), reverse=True)
-        for release in portable:
-            asset = next((a for a in release.get("assets", [])
-                          if a.get("name") == ARCHIVE_NAME and a.get("browser_download_url")), None)
-            if asset:
-                return release, asset
+        # Atom feed avoids GitHub REST API rate limits for anonymous clients.
+        request = urllib.request.Request(
+            RELEASES_FEED,
+            headers={"Accept": "application/atom+xml", "User-Agent": "Werw-Portable-Updater"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            feed = response.read().decode("utf-8", errors="replace")
+        import re
+        entries = re.findall(r"<entry>(.*?)</entry>", feed, flags=re.S)
+        releases = []
+        for entry in entries:
+            title = re.search(r"<title[^>]*>(.*?)</title>", entry, flags=re.S)
+            link = re.search(r'<link[^>]+href="([^"]+)"', entry)
+            if not title:
+                continue
+            tag = re.sub(r"<[^>]+>", "", title.group(1)).strip()
+            if tag.startswith("portable-") and tag[9:].isdigit():
+                releases.append((int(tag[9:]), tag, link.group(1) if link else ""))
+        for _, tag, _ in sorted(releases, reverse=True):
+            asset_url = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
+            head = urllib.request.Request(asset_url, method="HEAD",
+                                          headers={"User-Agent": "Werw-Portable-Updater"})
+            try:
+                with urllib.request.urlopen(head, timeout=12) as response:
+                    if response.status < 400:
+                        return {"tag_name": tag}, {"browser_download_url": asset_url}
+            except Exception:
+                continue
         return None, None
 
     def check_update(self, current_version):
