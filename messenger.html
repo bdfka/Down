@@ -292,6 +292,23 @@ button,.it,.card,.panel,.modal,.m{animation:none!important;transition:none!impor
 .shorts-mode .shorts-empty,.shorts-mode .shorts-loading{color:#fff}
 .shorts-mode .shorts-empty b{color:#fff}
 @media(min-width:761px){.shorts-mode .list{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(100%,480px)!important;border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12)}}
+<style>
+/* Werw music discovery UI */
+.music-search-box{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 13px;height:46px;border:1px solid var(--g2);border-radius:15px;background:var(--g1);color:var(--g3)}
+.music-search-box svg{flex:none}.music-search-box input{min-width:0;flex:1;height:100%;padding:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--fg);font-size:14px}
+.music-search-box input::placeholder{color:var(--g3)}
+.music-row{align-items:center;padding:11px 12px;border-bottom:1px solid var(--g2)}
+.music-art{width:52px;height:52px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--g1);color:var(--g3)}
+.music-art img{width:100%;height:100%;object-fit:cover}
+.music-row-actions{gap:7px}.music-mini,.music-play{display:grid;place-items:center;border:0!important;box-shadow:none!important}
+.music-mini svg,.music-play svg{display:block}
+.music-mini.active{color:#e45c80}
+.music-play{width:38px;height:38px;border-radius:50%;background:var(--fg);color:var(--bg)}
+.music-now-art{width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px}
+.music-bottom-nav button span{display:grid;place-items:center}.music-bottom-nav button svg{width:21px;height:21px}
+@media(max-width:760px){.music-search-box{margin-inline:0}.music-row{padding:10px 8px;gap:8px}.music-art{width:46px;height:46px}.music-row-actions{gap:3px}.music-mini{width:30px;height:34px}}
+</style>
+
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
@@ -460,7 +477,7 @@ const VP=(()=>{let p=[];for(let i=0;i<20;i++){const a=i*Math.PI/10,r=i%2?9.6:11.
 const VB=`<svg class="vb" viewBox="0 0 24 24"><polygon points="${VP}" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const P={ph:'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z',vi:'M3 7h12v10H3zM15 11l6-4v10l-6-4',sd:'M3 11l18-8-8 18-2-7z',sm:'M12 3a9 9 0 100 18 9 9 0 000-18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',st:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',pl:'M12 5v14M5 12h14',us:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 000-6M21 20c0-2.5-2-4-4-4.5',bk:'M15 5l-7 7 7 7',x:'M6 6l12 12M18 6L6 18',fo:'M3 6h7l2 2h9v11H3z',mi:'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4',ed:'M5 19l1-4L16 5l3 3L9 18z',di:'M12 3l8 9-8 9-8-9z',sh:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',ch:'M4 5h16v11H9l-5 4z'};
 Object.assign(P,{bt:'M7 8h10a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6a2 2 0 012-2zM12 8V5M12 4h.01M9 13h.01M15 13h.01M9.5 16h5M3 12v2M21 12v2',bf:'M7 9h10a2 2 0 012 2v5a2 2 0 01-2 2H7a2 2 0 01-2-2v-5a2 2 0 012-2zM12 9V6M10 4l2-1 2 1M9 13h.01M15 13h.01M9 16h6',su:'M4 14v-2a8 8 0 0116 0v2M4 14h3v5H4zM17 14h3v5h-3zM17 19c0 1.5-2 2-5 2',rp:'M5 21V4M5 4h11l-2 4 2 4H5',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',moon:'M20 14A8 8 0 1110 4a6.5 6.5 0 0010 10z',crown:'M4 18h16M4 18L3 7l5 4 4-7 4 7 5-4-1 11',skull:'M12 3a7 7 0 00-4 12.7V19h8v-3.3A7 7 0 0012 3zM9.5 11h.01M14.5 11h.01M10 19v2M14 19v2',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',flame:'M12 21c4 0 6-2.7 6-6 0-3-2-5-3-8-2 1-3 3-3 5-1-1-2-2-2-4-2 2-4 4-4 7 0 3.3 2 6 6 6z',heart:'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',cat:'M5 9l2-5 4 3h2l4-3 2 5v6a6 6 0 01-6 5h-2a6 6 0 01-6-5zM9.5 12h.01M14.5 12h.01'});
-Object.assign(P,{musicNote:'M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm12-2a3 3 0 11-6 0 3 3 0 016 0z',navChats:'M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5',navArchive:'M3 7h18v13H3zM2 4h20v3H2zM9 11h6',navContacts:'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM17 11a3 3 0 000-6M17 15h1a3 3 0 013 3v2',navProfile:'M20 21a8 8 0 00-16 0M12 12a4 4 0 100-8 4 4 0 000 8z',musicSearch:'M11 19a8 8 0 110-16 8 8 0 010 16zM17 17l4 4',musicPlay:'M8 5v14l11-7z',musicHeart:'M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11a4.8 4.8 0 018.8-2.7 4.8 4.8 0 018.8 2.7z',musicInfo:'M12 aps',musicAlbum:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',musicArtist:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',musicChart:'M4 19V9M10 19V4M16 19v-7M22 19H2',musicHeadphones:'M3 13v-2a9 9 0 0118 0v2M3 13h4v7H5a2 2 0 01-2-2v-5zm18 0h-4v7h2a2 2 0 002-2v-5z'});P.musicInfo='M12 8h.01M11 12h1v5h1M12 22a10 10 0 110-20 10 10 0 010 20z';
+Object.assign(P,{musicNote:'M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm12-2a3 3 0 11-6 0 3 3 0 016 0z',navChats:'M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5',navArchive:'M3 7h18v13H3zM2 4h20v3H2zM9 11h6',navContacts:'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM17 11a3 3 0 000-6M17 15h1a3 3 0 013 3v2',navProfile:'M20 21a8 8 0 00-16 0M12 12a4 4 0 100-8 4 4 0 000 8z',musicSearch:'M11 19a8 8 0 110-16 8 8 0 010 16zM17 17l4 4',musicPlay:'M8 5v14l11-7z',musicHeart:'M20.8 8.8c0 5-8.8 11-8.8 11s-8.8-6-8.8-11a4.8 4.8 0 018.8-2.7 4.8 4.8 0 018.8 2.7z',musicInfo:'M12 aps',musicAlbum:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',musicArtist:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',musicChart:'M4 19V9M10 19V4M16 19v-7M22 19H2',shortPlay:'M8 5v14l11-7z',musicHeadphones:'M3 13v-2a9 9 0 0118 0v2M3 13h4v7H5a2 2 0 01-2-2v-5zm18 0h-4v7h2a2 2 0 002-2v-5z'});P.musicInfo='M12 8h.01M11 12h1v5h1M12 22a10 10 0 110-20 10 10 0 010 20z';
 const BI={botfather:'bf',support:'su',reports:'rp'},AIC=['bt','bolt','moon','crown','skull','star','flame','heart','cat'],ue=u=>u.avatarPath?'img:'+u.avatarPath:u.bot?'i:'+(BI[u.u.toLowerCase()]||'bt'):(u.name||u.u||'?').slice(0,1).toUpperCase();
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`;
 const avatarUrl=p=>p?(String(p).startsWith('http')?String(p):sb.storage.from('werw-avatars').getPublicUrl(p).data.publicUrl):'';const av=(e,sh,z=44)=>`<div class="av" style="width:${z}px;height:${z}px;font-size:${z/2.2}px;background:${G[sh]};color:${sh<3?'#000':'#fff'}">${String(e||'?').startsWith('img:')?'<img alt="" src="'+esc(avatarUrl(String(e).slice(4)))+'" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':String(e||'?').startsWith('i:')?ic(String(e).slice(2),z*.55):esc(e)}</div>`;
@@ -519,7 +536,7 @@ function rMusic(query=''){
    const params=new URLSearchParams({app_name:'Werw',limit:musicView==='authors'?'60':'30'});
    if(musicView!=='charts')params.set('query',term||'popular music');
    if(musicView==='genre')params.set('genre',term);
-   params.set('sort_method',musicView==='charts'?'popular':'relevant');
+   params.set('sort_method',musicView==='charts'?'Popular':'Relevance');
    const apiUrl=endpoint+'?'+params.toString();
    const res=await fetch(apiUrl,{cache:'no-store'});
    if(!res.ok)throw new Error('Поиск музыки временно недоступен');
@@ -1101,7 +1118,7 @@ let werwArchiveSwipe=null;
 document.addEventListener('touchstart',e=>{const row=e.target.closest('.it[data-a="open"]');if(!row||S.tab!=='chats'||$('#md')?.classList.contains('show'))return;const t=e.touches[0];werwArchiveSwipe={row,id:row.dataset.v,x:t.clientX,y:t.clientY}},{passive:true});
 document.addEventListener('touchend',e=>{if(!werwArchiveSwipe)return;const t=e.changedTouches[0],g=werwArchiveSwipe;werwArchiveSwipe=null;const dy=t.clientY-g.y,dx=t.clientX-g.x;if(dy<-65&&Math.abs(dx)<55){g.row.classList.add('archive-swipe');toggleChatArchive(g.id)}},{passive:true});
 document.addEventListener('click',e=>{if(e.target.id==='md')return ACT.close();const t=e.target.closest('[data-a]');if(t&&ACT[t.dataset.a])ACT[t.dataset.a](t)});
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;rItems()}});document.addEventListener('change',e=>{if(e.target.id==='stickerFile')uploadSticker(e.target);if(e.target.id==='fileInput')uploadAttachment(e.target);if(e.target.id==='avatarFile')uploadProfileAvatar(e.target);if(e.target.id==='botAvatarFile')uploadBotAvatar(e.target)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const value=e.target.value;S.q=value;if(S.tab==='music'){const pos=e.target.selectionStart;rMusic(value);const next=$('#q');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch(_){}}}else rItems()}});document.addEventListener('change',e=>{if(e.target.id==='stickerFile')uploadSticker(e.target);if(e.target.id==='fileInput')uploadAttachment(e.target);if(e.target.id==='avatarFile')uploadProfileAvatar(e.target);if(e.target.id==='botAvatarFile')uploadBotAvatar(e.target)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='in'&&!e.shiftKey&&me().set.ent){e.preventDefault();ACT.send()}else if(e.target.closest('.auth')){const b=$('.auth .pri');if(b)b.click()}});
 let werwLongPressTimer=null,werwLongPressTarget=null;
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const target=e.target.closest('.m[data-mi],.it[data-a="open"]');if(!target)return;werwLongPressTarget=target;clearTimeout(werwLongPressTimer);werwLongPressTimer=setTimeout(()=>{if(!werwLongPressTarget)return;const r=target.getBoundingClientRect();openContextMenu({target,clientX:r.left+r.width/2,clientY:r.top+r.height/2,preventDefault(){}});werwLongPressTarget=null},520)},{passive:true});
@@ -1117,19 +1134,3 @@ registerWerwServiceWorker();checkWerwAndroidUpdate();
 setInterval(()=>{fetch('/',{method:'HEAD',cache:'no-store',credentials:'same-origin'}).catch(()=>{})},180000);
 if(sb){sb.auth.getSession().then(({data})=>{if(data.session)activateOnline(data.session);else{S.ses=null;S.uid=null;LS.s('down_ses','');app()}});sb.auth.onAuthStateChange((event,session)=>{if(session&&event!=='INITIAL_SESSION'){if(event==='TOKEN_REFRESHED'||event==='SIGNED_IN')rememberAuthSession(session);setTimeout(()=>activateOnline(session),0)}else if(event==='SIGNED_OUT'){S.ses=null;S.uid=null;LS.s('down_ses','');app()}})}
 </script></body></html>
-<style>
-/* Werw music discovery UI */
-.music-search-box{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 13px;height:46px;border:1px solid var(--g2);border-radius:15px;background:var(--g1);color:var(--g3)}
-.music-search-box svg{flex:none}.music-search-box input{min-width:0;flex:1;height:100%;padding:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--fg);font-size:14px}
-.music-search-box input::placeholder{color:var(--g3)}
-.music-row{align-items:center;padding:11px 12px;border-bottom:1px solid var(--g2)}
-.music-art{width:52px;height:52px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--g1);color:var(--g3)}
-.music-art img{width:100%;height:100%;object-fit:cover}
-.music-row-actions{gap:7px}.music-mini,.music-play{display:grid;place-items:center;border:0!important;box-shadow:none!important}
-.music-mini svg,.music-play svg{display:block}
-.music-mini.active{color:#e45c80}
-.music-play{width:38px;height:38px;border-radius:50%;background:var(--fg);color:var(--bg)}
-.music-now-art{width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px}
-.music-bottom-nav button span{display:grid;place-items:center}.music-bottom-nav button svg{width:21px;height:21px}
-@media(max-width:760px){.music-search-box{margin-inline:0}.music-row{padding:10px 8px;gap:8px}.music-art{width:46px;height:46px}.music-row-actions{gap:3px}.music-mini{width:30px;height:34px}}
-</style>
