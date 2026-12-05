@@ -50,13 +50,22 @@ async function checkArchiveUpdate(){const btn=document.getElementById('checkArch
 document.getElementById('checkArchiveBtn').addEventListener('click',checkArchiveUpdate);
 document.getElementById('installArchiveBtn').addEventListener('click',async()=>{const btn=document.getElementById('installArchiveBtn');if(!availableUpdate)return;btn.disabled=true;document.getElementById('checkArchiveBtn').disabled=true;statusEl.textContent='Скачиваем ZIP и проверяем содержимое…';try{const result=await apiCall('install_update',availableUpdate.download_url,availableUpdate.latest_version);if(!result?.scheduled)throw new Error(result?.error||'Не удалось подготовить установку');statusEl.textContent='Архив скачан и проверен. Сейчас Werw закроется, заменит файлы и автоматически запустится снова.'}catch(error){statusEl.textContent='Не удалось установить обновление: '+(error?.message||'ошибка')}finally{btn.disabled=false;document.getElementById('checkArchiveBtn').disabled=false}});
 
-const apiReady=new Promise(resolve=>{
+const apiReady=new Promise((resolve,reject)=>{
  if(window.pywebview?.api){resolve(window.pywebview.api);return}
- window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});
+ const ready=()=>{clearTimeout(timer);resolve(window.pywebview.api)};
+ const timer=setTimeout(()=>reject(new Error('Связь с Portable API не установлена. Перезапусти приложение.')),12000);
+ window.addEventListener('pywebviewready',ready,{once:true});
 });
 const apiCall=async (method,...args)=>{
- try{const api=await apiReady;if(typeof api?.[method]!=='function')throw new Error('API method unavailable: '+method);return await api[method](...args)}
- catch(error){console.error('Down window action failed:',method,error)}
+ const api=await apiReady;
+ if(typeof api?.[method]!=='function')throw new Error('API method unavailable: '+method);
+ let timer;
+ try{
+  return await Promise.race([
+   api[method](...args),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('GitHub не ответил за 15 секунд. Проверь интернет и повтори проверку.')),15000)})
+  ]);
+ }finally{clearTimeout(timer)}
 };
 document.getElementById('reloadBtn').addEventListener('click',()=>{
  const frame=document.getElementById('messengerFrame');
