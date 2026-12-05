@@ -294,7 +294,7 @@ button,.it,.card,.panel,.modal,.m{animation:none!important;transition:none!impor
 
 @media(max-width:760px){.main{padding-bottom:env(safe-area-inset-bottom,0px)!important;}.cmp{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;}#root.open{padding-bottom:0!important;}}
 /* Clean navigation buttons and artist rows */
-.rail button,.music-bottom-nav button,.topbar button,.bottom-nav button,.nav button,.tabs button,.ab button{border:0!important;outline:0!important;box-shadow:none!important}
+.rail button,.music-bottom-nav button,.topbar button,.bottom-nav button,.nav button,.tp button,.lh button,.list-head button,.chat-head button,.chat-header button,.tabs button,.ab button{border:0!important;outline:0!important;box-shadow:none!important}
 .music-author{border:0!important;outline:0!important;box-shadow:none!important}
 /* TikTok-style immersive Shorts feed */
 .shorts-mode .list{padding:0!important;background:#050505!important}
@@ -553,7 +553,7 @@ function rMusic(query=''){
    const res=await fetch(apiUrl,{cache:'no-store'});
    if(!res.ok)throw new Error('Поиск музыки временно недоступен');
    const data=await res.json();if(seq!==musicSearchSeq)return;
-   let docs=(data?.data||[]).map(t=>({identifier:String(t.id),title:t.title||'Без названия',creator:t.user?.name||'Автор не указан',description:t.description||'',date:t.release_date||t.created_at||'',year:(t.release_date||'').slice(0,4),downloads:t.play_count||0,permalink:t.permalink||'',artwork:t.artwork?.['150x150']||t.artwork?.['480x480']||'',audius:true}));
+   let docs=(data?.data||[]).map(t=>({identifier:String(t.id),title:t.title||'Без названия',creator:t.user?.name||'Автор не указан',description:t.description||'',date:t.release_date||t.created_at||'',year:(t.release_date||'').slice(0,4),downloads:t.play_count||0,album:t.album_name||t.album?.name||'',permalink:t.permalink||'',artwork:t.artwork?.['150x150']||t.artwork?.['480x480']||'',audius:true}));
    if(musicView==='albums'){
     const groups=new Map();docs.forEach(x=>{const name=String(x.album||'').trim();if(!name)return;const key=name.toLowerCase()+'|'+(Array.isArray(x.creator)?x.creator.join(', '):x.creator||'');if(!groups.has(key))groups.set(key,{name,creator:Array.isArray(x.creator)?x.creator.join(', '):(x.creator||'Автор не указан'),tracks:[]});groups.get(key).tracks.push(x)});musicAlbumsById={};const albums=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));const target=$('#musicResults');if(!target)return;target.innerHTML=albums.map((a,i)=>{musicAlbumsById[String(i)]=a;return '<button class="music-author" data-a="musicAlbum" data-v="'+i+'"><span class="music-author-avatar">▤</span><span><b>'+esc(a.name)+'</b><small>'+esc(a.creator)+' · '+a.tracks.length+' треков</small></span><span class="music-author-arrow">›</span></button>'}).join('')||'<p class="hint" style="padding:14px">Альбомы с метаданными пока не найдены</p>';return;
    }
