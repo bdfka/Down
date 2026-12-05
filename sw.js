@@ -1,4 +1,4 @@
-const CACHE='werw-shell-v2';
+const CACHE='werw-shell-v3';
 const SHELL=['/','/mobile.html','/messenger.html','/manifest.webmanifest','/werw-icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
