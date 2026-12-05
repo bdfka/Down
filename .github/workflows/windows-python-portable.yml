@@ -33,7 +33,7 @@ jobs:
       - name: Build portable app
         run: pyinstaller --noconfirm --clean --onedir --windowed --icon portable/werw.ico --name Werw --add-data "portable/desktop.html;." portable/main.py
       - name: Package portable folder
-        run: Compress-Archive -Path dist/Down/* -DestinationPath Down-Windows-WebView-Portable.zip
+        run: Compress-Archive -Path dist/Werw/* -DestinationPath Down-Windows-WebView-Portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Down-Windows-WebView-Portable
