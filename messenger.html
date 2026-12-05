@@ -932,7 +932,7 @@ async function loadGiveawayNotifications(){
  for(const n of data||[]){const id='giveaway-notice:'+n.id;if(!c.msgs.some(m=>m.id===id))c.msgs.push({id,f:'shop',t:n.body,k:'t',ts:Date.parse(n.created_at)||Date.now()})}
  save();
 }
-function startGiveawayPolling(){if(giveawayPollTimer)clearInterval(giveawayPollTimer);giveawayPollTimer=setInterval(async()=>{if(!S.uid)return;await refreshGiveawayData();await loadGiveawayNotifications()},30000)}
+function startGiveawayPolling(){if(giveawayPollTimer)clearInterval(giveawayPollTimer);giveawayPollTimer=setInterval(async()=>{if(!S.uid)return;const {data:premium}=await sb.rpc('werw_refresh_premium');if(typeof premium==='boolean'&&me()){me().prem=premium?1:0;save()}await refreshGiveawayData();await loadGiveawayNotifications()},30000)}
 async function createGiveawayFromAdmin(){
  if(!me()?.admin)return toast('Только администратор может создавать розыгрыши');
  const title=$('#gwTitle')?.value?.trim()||'',description=$('#gwDescription')?.value||'',cover=$('#gwCover')?.value?.trim()||'',color=$('#gwColor')?.value||'#10251a',hours=Math.max(1,Math.min(720,Number($('#gwHours')?.value)||24));
