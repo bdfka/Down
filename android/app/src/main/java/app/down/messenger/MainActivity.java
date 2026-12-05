@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.net.Uri;
+import android.webkit.ValueCallback;
+import android.content.ClipData;
 import android.webkit.WebResourceRequest;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -23,6 +25,8 @@ public class MainActivity extends Activity {
  private WebView web;
  private PermissionRequest pendingRequest;
  private static final int MEDIA_PERMISSION_REQUEST=41;
+ private static final int FILE_CHOOSER_REQUEST=43;
+ private ValueCallback<Uri[]> pendingFileCallback;
  private static final int NOTIFICATION_PERMISSION_REQUEST=42;
  private static final String UPDATE_CHANNEL="werw_updates";
  private String pendingNotificationTitle,pendingNotificationBody;
@@ -56,6 +60,19 @@ public class MainActivity extends Activity {
    @Override public void onPageFinished(WebView view,String url){pageReady=true;deliverShare();}
   });
   web.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
+    if(pendingFileCallback!=null)pendingFileCallback.onReceiveValue(null);
+    pendingFileCallback=callback;
+    try{
+     Intent pick;
+     try{pick=params.createIntent();}catch(Exception ignored){pick=null;}
+     if(pick==null){pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("*/*");}
+     pick.addCategory(Intent.CATEGORY_OPENABLE);
+     Intent chooser=Intent.createChooser(pick,"Выберите файл");
+     startActivityForResult(chooser,FILE_CHOOSER_REQUEST);
+     return true;
+    }catch(Exception error){pendingFileCallback=null;callback.onReceiveValue(null);return false;}
+   }
    @Override public void onPermissionRequest(PermissionRequest request){
     runOnUiThread(()->{
      boolean audio=false,camera=false;
@@ -135,6 +152,20 @@ public class MainActivity extends Activity {
   }
  }
 
+ @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+  super.onActivityResult(requestCode,resultCode,data);
+  if(requestCode==FILE_CHOOSER_REQUEST){
+   if(pendingFileCallback==null)return;
+   Uri[] results=null;
+   if(resultCode==RESULT_OK&&data!=null){
+    if(data.getClipData()!=null){
+     ClipData clip=data.getClipData();results=new Uri[clip.getItemCount()];
+     for(int i=0;i<clip.getItemCount();i++)results[i]=clip.getItemAt(i).getUri();
+    }else if(data.getData()!=null)results=new Uri[]{data.getData()};
+   }
+   pendingFileCallback.onReceiveValue(results);pendingFileCallback=null;
+  }
+ }
  @Override protected void onSaveInstanceState(Bundle out){
   if(web!=null)web.saveState(out);
   super.onSaveInstanceState(out);
@@ -146,7 +177,7 @@ public class MainActivity extends Activity {
  }
 
  @Override protected void onDestroy(){
-  if(web!=null){web.destroy();web=null;}
+  if(pendingFileCallback!=null){pendingFileCallback.onReceiveValue(null);pendingFileCallback=null;}\n  if(web!=null){web.destroy();web=null;}
   super.onDestroy();
  }
 }
