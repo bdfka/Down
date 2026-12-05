@@ -1,9 +1,103 @@
 package app.down.messenger;
-import android.Manifest;import android.app.Activity;import android.content.pm.PackageManager;import android.os.Bundle;import android.webkit.PermissionRequest;import android.webkit.WebChromeClient;import android.webkit.WebSettings;import android.webkit.WebView;import android.webkit.WebViewClient;public class MainActivity extends Activity {
- private WebView web; private PermissionRequest pendingRequest; private static final int MEDIA_PERMISSION_REQUEST=41; private static final String APP_URL="https://down-messenger.onrender.com/mobile.html";
- @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().setStatusBarColor(android.graphics.Color.BLACK);getWindow().setNavigationBarColor(android.graphics.Color.BLACK);web=new WebView(this);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setDatabaseEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setSupportZoom(false);web.setWebViewClient(new WebViewClient());web.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest request){runOnUiThread(()->{boolean audio=false,camera=false;for(String r:request.getResources()){if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r))audio=true;if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r))camera=true;}java.util.ArrayList<String> missing=new java.util.ArrayList<>();if(audio&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.RECORD_AUDIO);if(camera&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.CAMERA);if(missing.isEmpty())request.grant(request.getResources());else{pendingRequest=request;requestPermissions(missing.toArray(new String[0]),MEDIA_PERMISSION_REQUEST);}});}});setContentView(web);if(state==null)web.loadUrl(APP_URL);else web.restoreState(state);}
- @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==MEDIA_PERMISSION_REQUEST&&pendingRequest!=null){boolean ok=true;for(int r:results)if(r!=PackageManager.PERMISSION_GRANTED)ok=false;if(ok)pendingRequest.grant(pendingRequest.getResources());else pendingRequest.deny();pendingRequest=null;}}
- @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
- @Override public void onBackPressed(){if(web!=null)web.evaluateJavascript("(function(){var r=document.getElementById('root');if(r&&r.classList.contains('open')){var b=document.querySelector('.bk');if(b)b.click();else history.back();}else if(history.length>1){history.back();}})()",null);else super.onBackPressed();}
- @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+ private WebView web;
+ private PermissionRequest pendingRequest;
+ private static final int MEDIA_PERMISSION_REQUEST=41;
+ private static final String APP_URL="https://down-messenger.onrender.com/mobile.html";
+ private boolean pageReady=false;
+ private String pendingShareText;
+
+ @Override public void onCreate(Bundle state){
+  super.onCreate(state);
+  getWindow().setStatusBarColor(android.graphics.Color.BLACK);
+  getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+  web=new WebView(this);
+  WebSettings s=web.getSettings();
+  s.setJavaScriptEnabled(true);
+  s.setDomStorageEnabled(true);
+  s.setDatabaseEnabled(true);
+  s.setMediaPlaybackRequiresUserGesture(false);
+  s.setSupportZoom(false);
+  web.setWebViewClient(new WebViewClient(){
+   @Override public void onPageFinished(WebView view,String url){pageReady=true;deliverShare();}
+  });
+  web.setWebChromeClient(new WebChromeClient(){
+   @Override public void onPermissionRequest(PermissionRequest request){
+    runOnUiThread(()->{
+     boolean audio=false,camera=false;
+     for(String r:request.getResources()){
+      if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r))audio=true;
+      if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r))camera=true;
+     }
+     java.util.ArrayList<String> missing=new java.util.ArrayList<>();
+     if(audio&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.RECORD_AUDIO);
+     if(camera&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)missing.add(Manifest.permission.CAMERA);
+     if(missing.isEmpty())request.grant(request.getResources());
+     else{pendingRequest=request;requestPermissions(missing.toArray(new String[0]),MEDIA_PERMISSION_REQUEST);}
+    });
+   }
+  });
+  setContentView(web);
+  if(state==null)web.loadUrl(APP_URL);else web.restoreState(state);
+  receiveShare(getIntent());
+ }
+
+ private void receiveShare(Intent intent){
+  if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
+  CharSequence shared=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+  String text=shared==null?"":shared.toString();
+  String subject=intent.getStringExtra(Intent.EXTRA_SUBJECT);
+  if(subject!=null&&!subject.trim().isEmpty()&&!text.startsWith(subject))text=subject+"\n"+text;
+  if(!text.trim().isEmpty()){pendingShareText=text;deliverShare();}
+ }
+
+ private void deliverShare(){
+  if(!pageReady||web==null||pendingShareText==null)return;
+  String text=pendingShareText;
+  pendingShareText=null;
+  web.evaluateJavascript("window.dispatchEvent(new CustomEvent('werw-share',{detail:{text:"+JSONObject.quote(text)+"}}));",null);
+ }
+
+ @Override protected void onNewIntent(Intent intent){
+  super.onNewIntent(intent);
+  setIntent(intent);
+  receiveShare(intent);
+ }
+
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(code,permissions,results);
+  if(code==MEDIA_PERMISSION_REQUEST&&pendingRequest!=null){
+   boolean ok=true;
+   for(int r:results)if(r!=PackageManager.PERMISSION_GRANTED)ok=false;
+   if(ok)pendingRequest.grant(pendingRequest.getResources());else pendingRequest.deny();
+   pendingRequest=null;
+  }
+ }
+
+ @Override protected void onSaveInstanceState(Bundle out){
+  if(web!=null)web.saveState(out);
+  super.onSaveInstanceState(out);
+ }
+
+ @Override public void onBackPressed(){
+  if(web!=null)web.evaluateJavascript("(function(){var r=document.getElementById('root');if(r&&r.classList.contains('open')){var b=document.querySelector('.bk');if(b)b.click();else history.back();}else if(history.length>1){history.back();}})()",null);
+  else super.onBackPressed();
+ }
+
+ @Override protected void onDestroy(){
+  if(web!=null){web.destroy();web=null;}
+  super.onDestroy();
+ }
 }
