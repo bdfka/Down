@@ -232,7 +232,7 @@ button{max-width:100%;min-width:0}
 
 /* Smooth gesture controls */
 .swipe-handle{display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 0 12px;touch-action:none;cursor:grab;user-select:none;color:var(--g3)}
-.swipe-handle span{font-size:23px;line-height:13px;letter-spacing:1px;color:var(--g3)}
+.swipe-handle span{display:block;width:42px;height:5px;border-radius:999px;background:var(--accent);font-size:0;line-height:0;letter-spacing:0;color:transparent;box-shadow:0 0 0 1px rgba(37,211,102,.12)}
 .swipe-handle small{font-size:10px;opacity:.8}
 .swipe-guide{display:none}
 .werw-device-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--g2)}
@@ -242,7 +242,7 @@ button{max-width:100%;min-width:0}
 .werw-device-info small{font-size:10px;color:var(--g3)}
 .werw-device-row>button{border:1px solid var(--g2);border-radius:16px;padding:7px 10px;background:var(--bg);font-size:11px}
 .device-status{font-size:10px;color:var(--g3);white-space:nowrap}.device-status.current{color:#279b69}
-@media(max-width:700px){.main{position:relative;will-change:transform}.swipe-guide{display:flex;position:absolute;z-index:5;top:55px;left:50%;transform:translateX(-50%);align-items:center;gap:5px;color:var(--g3);font-size:14px;opacity:.62;pointer-events:none;white-space:nowrap}.swipe-guide span{font-size:10px}.ov .card{touch-action:pan-y}.swipe-handle{display:flex;margin:-5px 0 8px;padding:8px 0 10px}.swipe-handle span{font-size:26px}}
+@media(max-width:700px){.main{position:relative;will-change:transform}.swipe-guide{display:flex;position:absolute;z-index:5;top:55px;left:50%;transform:translateX(-50%);align-items:center;gap:5px;color:var(--g3);font-size:14px;opacity:.62;pointer-events:none;white-space:nowrap}.swipe-guide span{font-size:10px}.ov .card{touch-action:pan-y}.swipe-handle{display:flex;margin:-5px 0 8px;padding:8px 0 10px}.swipe-handle span{width:46px;height:6px}}
 
 /* Werw Shorts */
 .short-forward-message{display:flex;flex-direction:column;gap:6px;max-width:280px}.short-forward-message p{margin:0;font-size:12px}.short-forward-message video{width:100%;max-height:300px;border-radius:12px;background:#000}.short-forward-message a{font-size:11px;color:var(--g3)}
@@ -302,7 +302,8 @@ button,.it,.card,.panel,.modal,.m{animation:none!important;transition:none!impor
 @media(max-width:760px){.main{padding-bottom:env(safe-area-inset-bottom,0px)!important;}.cmp{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;}#root.open{padding-bottom:0!important;}}
 
 /* Auth-screen Werw wordmark: 12 mm right, 1 mm down. Startup splash stays centered. */
-.auth .logo{margin-left:12mm!important;position:relative;top:1mm!important}
+.auth .logo{position:relative;top:1mm!important}
+.list-head .lh>b{position:relative;left:10px;top:1mm}
 /* Clean navigation buttons and artist rows */
 .rail button,.music-bottom-nav button,.topbar button,.bottom-nav button,.nav button,.tp button,.lh button,.list-head button,.chat-head button,.chat-header button,.tabs button,.ab button{border:0!important;outline:0!important;box-shadow:none!important}
 .music-author{border:0!important;outline:0!important;box-shadow:none!important}
@@ -354,6 +355,13 @@ button,.it,.card,.panel,.modal,.m{animation:none!important;transition:none!impor
 #root.music-mode .list{width:min(760px,calc(100vw - 72px));flex:1;min-width:0}#root.music-mode .main{display:none}
 @media(max-width:760px){#root.music-mode .list{width:100%;max-width:none;flex:1}}
 
+
+/* Werw black + green theme */
+:root{--bg:#000000;--fg:#25d366;--g1:#06150b;--g2:#0d542b;--g3:#25d366;--accent:#25d366;--accent-strong:#39ed83;--accent-soft:#0d542b;--gl:rgba(37,211,102,.14);--gh:rgba(37,211,102,.24);--o1:rgba(37,211,102,.12);--o2:rgba(37,211,102,.06);color-scheme:dark}
+html,body,#root,.list,.main,.lh,.sr,.rail,.chat-head,.chat-header{background:#000!important;color:#25d366!important}
+.list-head .lh>b{position:relative;left:10px;top:1mm}
+@media(max-width:760px){#root{padding-bottom:0!important;background:#000!important}.list{background:#000!important}.rail{background:#000!important;border-top:1px solid #0d542b!important}.main{background:#000!important}}
+.swipe-handle span{display:block;width:42px;height:6px;border-radius:5px;background:#25d366;font-size:0;line-height:0;color:transparent}
 /* Werw WhatsApp-inspired black + green brand system */
 :root{--bg:#fff;--fg:#080b09;--g1:#f3f7f4;--g2:#dce7df;--g3:#68776d;--accent:#25d366;--accent-strong:#128c4a;--accent-soft:#d9fdd3;--gl:rgba(37,211,102,.10);--gh:rgba(18,140,74,.20);--o1:rgba(37,211,102,.10);--o2:rgba(37,211,102,.05)}
 html[data-theme],html[data-theme] body{background:var(--bg);color:var(--fg)}
@@ -557,8 +565,8 @@ const other=c=>U(c.m.find(x=>x!==S.ses)||S.ses),isb=c=>c.t==='dm'&&!!other(c).bo
 function ci(c){if(c.t==='dm'){const o=other(c);return{n:un(o),e:ue(o),sh:o.sh,s:'@'+o.u+(o.bot?' · бот':'')}}const ow=U(c.owner);return{n:(ow&&ow.prem&&c.ne?ce(esc(c.ne))+' ':'')+esc(c.name)+(c.ver?VB:''),e:c.avatarPath?'img:'+c.avatarPath:(c.name||'Ч')[0],sh:4,s:(c.u?'@'+c.u+' · ':'')+(c.t==='channel'?'канал · ':'группа · ')+c.m.length+' уч.'}}
 function dm(a,b){const id='dm:'+[a,b].sort().join(':');return DB.chats[id]||(DB.chats[id]={id,t:'dm',m:[a,b],msgs:[]})}
 function ensureSystemBots(){[['botfather','BotFather','🤖'],['ai','Werw AI','✨'],['support','Поддержка','?'],['reports','Жалобы','!'],['stickers','Stickers','🎨'],['shop','Shop','🛍️']].forEach(([u,n,e])=>{if(!DB.users[u])DB.users[u]=mk(u,n,{bot:1,ver:1,e,sh:5,div:0})});if(S.ses){const welcome={ai:'Привет! Я @ai — помощник по платформе Werw. Спрашивай про аккаунт, чаты, каналы, ботов и функции приложения. Владелец Werw — Семён. По верификации напиши @Support.',support:'Поддержка Werw. Опиши проблему — мы передадим её команде.',shop:'Привет! Я Shop 🛍️. Напиши /shop, чтобы открыть магазин Werw и купить товары за Монеты.',stickers:'Привет! Я Stickers 🎨. Напиши /stickers, чтобы открыть управление наборами и загрузить свои стикеры.'};['ai','support','shop','stickers'].forEach(k=>{const id='dm:'+[S.ses,k].sort().join(':');const fresh=!DB.chats[id];const c=dm(S.ses,k);if(fresh)c.msgs.push({f:k,t:welcome[k],k:'t',ts:Date.now()})})}}
-function applyWerwTheme(bg,accent){const r=document.documentElement;const dark=(parseInt(bg.slice(1,3),16)*.299+parseInt(bg.slice(3,5),16)*.587+parseInt(bg.slice(5,7),16)*.114)<145;const fg=dark?'#f5fff8':'#080b09';r.style.setProperty('--bg',bg);r.style.setProperty('--fg',fg);r.style.setProperty('--g1',dark?'#18231c':'color-mix(in srgb,'+bg+' 94%,#dce7df)');r.style.setProperty('--g2',dark?'#304638':'color-mix(in srgb,'+bg+' 82%,#8ca997)');r.style.setProperty('--g3',dark?'#a4b9aa':'#68776d');r.style.setProperty('--accent',accent);r.style.setProperty('--accent-strong',dark?'#43e783':'#128c4a');r.style.setProperty('--accent-soft',dark?'#163d27':'#d9fdd3');r.style.setProperty('--gl',dark?'rgba(37,211,102,.14)':'rgba(37,211,102,.10)');r.style.setProperty('--gh',dark?'rgba(110,220,150,.22)':'rgba(18,140,74,.20)');r.style.setProperty('--o1','rgba(37,211,102,.10)');r.style.setProperty('--o2','rgba(37,211,102,.05)');r.style.colorScheme=dark?'dark':'light'}
-const ap=()=>{const u=me()||{},s=u.set||{theme:'light',fs:15,rad:16},r=document.documentElement;r.dataset.theme='light';let custom=null;try{custom=JSON.parse(localStorage.getItem('werw_custom_theme')||'null')}catch(e){}applyWerwTheme(/^#[0-9a-f]{6}$/i.test(custom?.bg||'')?custom.bg:'#ffffff',/^#[0-9a-f]{6}$/i.test(custom?.accent||'')?custom.accent:'#25d366');r.style.setProperty('--fs',(s.fs||15)+'px');r.style.setProperty('--r',(s.rad||16)+'px')};
+function applyWerwTheme(bg,accent){const r=document.documentElement;const dark=(parseInt(bg.slice(1,3),16)*.299+parseInt(bg.slice(3,5),16)*.587+parseInt(bg.slice(5,7),16)*.114)<145;const fg='#25d366';r.style.setProperty('--bg',bg);r.style.setProperty('--fg',fg);r.style.setProperty('--g1','#06150b');r.style.setProperty('--g2','#0d542b');r.style.setProperty('--g3','#25d366');r.style.setProperty('--accent',accent);r.style.setProperty('--accent-strong','#39ed83');r.style.setProperty('--accent-soft','#0d542b');r.style.setProperty('--gl',dark?'rgba(37,211,102,.14)':'rgba(37,211,102,.10)');r.style.setProperty('--gh',dark?'rgba(110,220,150,.22)':'rgba(18,140,74,.20)');r.style.setProperty('--o1','rgba(37,211,102,.10)');r.style.setProperty('--o2','rgba(37,211,102,.05)');r.style.colorScheme=dark?'dark':'light'}
+const ap=()=>{const u=me()||{},s=u.set||{theme:'light',fs:15,rad:16},r=document.documentElement;r.dataset.theme='light';let custom=null;try{custom=JSON.parse(localStorage.getItem('werw_custom_theme')||'null')}catch(e){}applyWerwTheme(/^#[0-9a-f]{6}$/i.test(custom?.bg||'')?custom.bg:'#000000',/^#[0-9a-f]{6}$/i.test(custom?.accent||'')?custom.accent:'#25d366');r.style.setProperty('--fs',(s.fs||15)+'px');r.style.setProperty('--r',(s.rad||16)+'px')};
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)};
 const md=h=>{$('#md').innerHTML=`<div class="card"><div class="swipe-handle"><span>━━━━</span><small>↔ перетащи · ↓ закрыть</small></div>${h}</div>`;$('#md').className='ov show'};
 let qrPollTimer=null,qrLoginState=null,pendingQrRequest=null,qrApproveBusy=false;
