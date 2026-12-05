@@ -490,6 +490,15 @@ html[data-werw-theme] #bootSplash .boot-wordmark{color:var(--fg)!important;text-
 html[data-werw-theme] ::selection{background:var(--accent)!important;color:var(--bg)!important}
 html[data-werw-theme] ::-webkit-scrollbar-thumb{background:var(--accent)!important;border:2px solid var(--bg)!important;border-radius:20px}
 html[data-werw-theme] ::-webkit-scrollbar-track{background:var(--bg)!important}
+
+/* Remove residual fixed-green accents in inline illustrations and embedded Mini App chrome. */
+html[data-werw-theme] svg [fill="#25d366"],html[data-werw-theme] svg [fill="#25c96b"],html[data-werw-theme] svg [fill="#087b48"],html[data-werw-theme] svg [fill="#0c2416"],html[data-werw-theme] svg [stroke="#25d366"],html[data-werw-theme] svg [stroke="#25c96b"]{fill:var(--accent)!important;stroke:var(--accent)!important}
+html[data-werw-theme] .werw-miniapp-head{background:var(--g1)!important;color:var(--fg)!important;border-color:var(--g2)!important}
+html[data-werw-theme] .werw-miniapp-head button{background:var(--g1)!important;color:var(--accent)!important;border-color:var(--g2)!important}
+html[data-werw-theme] .cactus-empty span,html[data-werw-theme] .short-empty-create{color:var(--accent)!important;border-color:var(--g2)!important;background:var(--g1)!important}
+html[data-werw-theme] .auth .logo,html[data-werw-theme] .auth>small{color:var(--fg)!important;text-shadow:none!important}
+html[data-werw-theme] .auth :is(.tabs button,.tabs button.on){border-color:var(--g2)!important;color:var(--fg)!important}
+html[data-werw-theme] .auth .tabs button.on{background:var(--accent)!important;color:var(--bg)!important}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
