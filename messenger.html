@@ -479,7 +479,7 @@ async function playFreeMusic(id){
 function musicBottomNav(){
  const root=$('#root');if(!root||!S.ses)return;
  let nav=$('#musicBottomNav');if(!nav){nav=document.createElement('nav');nav.id='musicBottomNav';nav.className='music-bottom-nav';root.appendChild(nav)}
- nav.innerHTML=[['chats','☷','Чаты'],['contacts','♙','Контакты'],['calls','◷','Звонки'],['music','♫','Музыка'],['profile','●','Профиль']].map(([v,ico,label])=>'<button data-a="bottomTab" data-v="'+v+'" class="'+((v==='music'&&S.tab==='music')||(v==='profile'&&false)||(v==='chats'&&S.tab==='chats')?'on':'')+'"><span>'+ico+'</span><small>'+label+'</small></button>').join('');
+ nav.innerHTML=[['chats','☷','Чаты'],['contacts','♙','Контакты'],['calls','◷','Звонки'],['music','♫','Музыка'],['profile','●','Профиль']].map(([v,ico,label])=>'<button data-a="bottomTab" data-v="'+v+'" class="'+((v===S.tab&&['chats','contacts','calls','music'].includes(v))?'on':'')+'"><span>'+ico+'</span><small>'+label+'</small></button>').join('');
 }
 function rItems(){const u=me(),f=S.fold;const qField=$('#q');if(qField)qField.placeholder=S.tab==='music'?'Поиск треков, альбомов и авторов':'Поиск людей, каналов, сообщений и @username';
 if(S.tab==='music')return rMusic(S.q);if(S.q.trim())return gs();
