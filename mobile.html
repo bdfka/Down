@@ -225,6 +225,24 @@ button:active{transform:scale(.97)}.pri:hover{filter:brightness(1.045);box-shado
 button{max-width:100%;min-width:0}
 .toast{background:#111!important;color:#fff!important;border:1px solid #444!important;box-shadow:0 8px 28px #0004!important;font-weight:600;max-width:calc(100vw - 28px);text-align:center;z-index:10020}
 @media(max-width:600px){.ov{align-items:flex-end;padding:8px 8px max(8px,env(safe-area-inset-bottom))}.ov .card{width:100%;max-height:88dvh;border-radius:22px;padding:20px 14px}.card .x{right:10px;top:10px}.ch{gap:5px}.ch>button{padding:7px}.sr input{width:100%}}
+
+/* Werw Shorts */
+.shorts-mode .list{position:fixed!important;inset:0!important;z-index:55!important;width:100%!important;max-width:none!important;height:100dvh!important;padding:0 0 calc(62px + env(safe-area-inset-bottom))!important;background:var(--bg)}
+.shorts-mode .list-head,.shorts-mode .main{display:none!important}
+.shorts-mode #items{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;padding:10px 12px 24px}
+.shorts-head{max-width:480px;margin:0 auto 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shorts-head>div:first-child{display:flex;flex-direction:column;gap:2px}.shorts-head b{font-size:17px}.shorts-head small{color:var(--g3);font-size:11px}
+.shorts-head-actions{display:flex;align-items:center;gap:4px}.shorts-head-actions button{border:1px solid var(--g2);border-radius:18px;padding:7px 9px;background:var(--bg);font-size:11px}.shorts-head-actions button.on{background:var(--fg);color:var(--bg)}.shorts-head-actions .short-publish{font-size:17px;padding:5px 10px}
+.short-card{width:min(100%,440px);min-height:calc(100dvh - 112px);margin:0 auto 18px;display:flex;flex-direction:column;justify-content:center;gap:8px;scroll-snap-align:start}
+.short-video-wrap{width:100%;height:min(68dvh,720px);aspect-ratio:9/16;max-height:calc(100dvh - 200px);background:#050505;border-radius:20px;overflow:hidden;display:grid;place-items:center}
+.short-video-wrap video{width:100%;height:100%;object-fit:contain;background:#050505}
+.short-info{padding:0 6px;display:flex;flex-direction:column;gap:5px}.short-author{display:flex;align-items:center;gap:10px}.short-author button:first-child{font-weight:700;color:var(--fg)}.short-follow{padding:6px 11px;border:1px solid var(--g2);border-radius:18px;font-size:11px}.short-follow.on{background:var(--g1)}
+.short-title{font-size:15px}.short-info p{font-size:13px;color:var(--g3);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.short-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.short-actions button{padding:7px 9px;border:1px solid var(--g2);border-radius:18px;background:var(--bg);font-size:14px}.short-actions button.on{background:var(--fg);color:var(--bg)}.short-actions small{font-size:11px}
+.short-date{color:var(--g3);font-size:10px}.shorts-empty,.shorts-loading{max-width:440px;margin:15vh auto;text-align:center;padding:24px;color:var(--g3)}.shorts-empty>div{font-size:38px;margin-bottom:12px}.shorts-empty b{color:var(--fg)}.shorts-empty p{font-size:13px}
+.short-forward-row{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:12px;border-bottom:1px solid var(--g2)}.short-forward-row small{color:var(--g3)}
+.short-comments-list{max-height:45vh;overflow:auto;margin:8px 0}.short-comment{padding:9px 0;border-bottom:1px solid var(--g2)}.short-comment b{font-size:12px}.short-comment p{margin:4px 0;font-size:13px;white-space:pre-wrap}.short-comment small{color:var(--g3);font-size:10px}
+
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
