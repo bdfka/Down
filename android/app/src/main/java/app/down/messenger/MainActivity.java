@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.net.Uri;
+import android.webkit.WebResourceRequest;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -31,6 +33,14 @@ public class MainActivity extends Activity {
   s.setMediaPlaybackRequiresUserGesture(false);
   s.setSupportZoom(false);
   web.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+    String url=request.getUrl().toString();
+    if(url.startsWith("https://github.com/bdfka/Down/releases/download/")&&url.endsWith("Down-Android.apk")){
+     try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){}
+     return true;
+    }
+    return false;
+   }
    @Override public void onPageFinished(WebView view,String url){pageReady=true;deliverShare();}
   });
   web.setWebChromeClient(new WebChromeClient(){
