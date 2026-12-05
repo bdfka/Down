@@ -134,22 +134,65 @@ class WindowApi:
 
             stage_dir = work_dir / "staged"
             stage_dir.mkdir()
-            with zipfile.ZipFile(archive_path) as archive:
-                for item in archive.infolist():
-                    name = item.filename.replace("\\", "/")
-                    relative = PurePosixPath(name)
-                    if relative.is_absolute() or ".." in relative.parts:
-                        raise ValueError("В архиве обнаружен небезопасный путь")
-                    target = stage_dir.joinpath(*relative.parts)
-                    if item.is_dir():
-                        target.mkdir(parents=True, exist_ok=True)
-                    else:
+            extracted_bytes = [0]
+
+            def safe_extract(zip_path, destination):
+                destination.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(zip_path) as archive:
+                    for item in archive.infolist():
+                        name = item.filename.replace("\\\\", "/")
+                        relative = PurePosixPath(name)
+                        if relative.is_absolute() or ".." in relative.parts or (relative.parts and ":" in relative.parts[0]):
+                            raise ValueError("В архиве обнаружен небезопасный путь")
+                        # Do not extract links or special filesystem entries.
+                        mode = (item.external_attr >> 16) & 0xFFFF
+                        if mode and (mode & 0o170000) not in (0, 0o100000, 0o040000):
+                            raise ValueError("В архиве обнаружен неподдерживаемый тип файла")
+                        target = destination.joinpath(*relative.parts)
+                        if item.is_dir():
+                            target.mkdir(parents=True, exist_ok=True)
+                            continue
+                        extracted_bytes[0] += item.file_size
+                        if extracted_bytes[0] > 1024 * 1024 * 1024:
+                            raise ValueError("Распакованный архив превышает 1 ГБ")
                         target.parent.mkdir(parents=True, exist_ok=True)
                         with archive.open(item) as src, target.open("wb") as dst:
                             shutil.copyfileobj(src, dst)
-            staged_exe = stage_dir / "Werw.exe"
-            if not staged_exe.is_file() or not (stage_dir / "_internal").is_dir():
-                raise ValueError("Архив не похож на корректную сборку Werw Portable")
+
+            safe_extract(archive_path, stage_dir)
+
+            # Some published packages contain another ZIP inside the downloaded ZIP.
+            # Unpack nested archives until the actual Werw.exe + _internal folder is found.
+            for depth in range(3):
+                candidates = [stage_dir]
+                candidates.extend(p for p in stage_dir.rglob("*") if p.is_dir())
+                app_root = next((p for p in candidates
+                                 if (p / "Werw.exe").is_file() and (p / "_internal").is_dir()), None)
+                if app_root:
+                    break
+                nested = [p for p in stage_dir.rglob("*.zip") if p.is_file()]
+                if not nested:
+                    break
+                for index, nested_zip in enumerate(nested):
+                    nested_dir = nested_zip.parent / (nested_zip.stem + "-extracted")
+                    safe_extract(nested_zip, nested_dir)
+                # Remove the nested ZIP payloads from the staged output.
+                for nested_zip in nested:
+                    nested_zip.unlink(missing_ok=True)
+            else:
+                app_root = None
+
+            candidates = [stage_dir]
+            candidates.extend(p for p in stage_dir.rglob("*") if p.is_dir())
+            app_root = next((p for p in candidates
+                             if (p / "Werw.exe").is_file() and (p / "_internal").is_dir()), None)
+            if not app_root:
+                raise ValueError("Не найден Werw.exe и папка _internal даже после распаковки вложенного ZIP")
+
+            # Copy the real application root, not an outer wrapper directory.
+            normalized_stage = work_dir / "ready"
+            shutil.copytree(app_root, normalized_stage, dirs_exist_ok=True)
+            stage_dir = normalized_stage
 
             script = work_dir / "apply-update.cmd"
             pid = os.getpid()
