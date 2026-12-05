@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 import threading
+import os
 from pathlib import Path
 import webview
 
@@ -76,7 +77,11 @@ def main():
         text_select=True,
     )
     api.attach(window)
-    webview.start(debug=False, http_server=False)
+    # Persist Supabase auth cookies and messenger localStorage (theme/settings).
+    app_data = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA') or Path.home())
+    storage_dir = app_data / 'Werw' / 'WebView'
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    webview.start(debug=False, http_server=False, private_mode=False, storage_path=str(storage_dir))
 
 
 if __name__ == "__main__":
