@@ -256,7 +256,7 @@ body::before{display:none!important;animation:none!important;}
 input,textarea,select{background:var(--g1)!important;border-color:var(--g2)!important;}
 button,.it,.card,.panel,.modal,.m{animation:none!important;transition:none!important;}
 /* Clean navigation buttons and artist rows */
-.rail button,.music-bottom-nav button,.topbar button,.bottom-nav button,.nav button,.tabs button,.ab button{border:0!important;outline:0!important;box-shadow:none!important}
+.rail button,.music-bottom-nav button,.topbar button,.bottom-nav button,.nav button,.tp button,.lh button,.list-head button,.chat-head button,.chat-header button,.tabs button,.ab button{border:0!important;outline:0!important;box-shadow:none!important}
 .music-author{border:0!important;outline:0!important;box-shadow:none!important}
 /* TikTok-style immersive Shorts feed */
 .shorts-mode .list{padding:0!important;background:#050505!important}
@@ -515,7 +515,7 @@ function rMusic(query=''){
    const res=await fetch(apiUrl,{cache:'no-store'});
    if(!res.ok)throw new Error('Поиск музыки временно недоступен');
    const data=await res.json();if(seq!==musicSearchSeq)return;
-   let docs=(data?.data||[]).map(t=>({identifier:String(t.id),title:t.title||'Без названия',creator:t.user?.name||'Автор не указан',description:t.description||'',date:t.release_date||t.created_at||'',year:(t.release_date||'').slice(0,4),downloads:t.play_count||0,permalink:t.permalink||'',artwork:t.artwork?.['150x150']||t.artwork?.['480x480']||'',audius:true}));
+   let docs=(data?.data||[]).map(t=>({identifier:String(t.id),title:t.title||'Без названия',creator:t.user?.name||'Автор не указан',description:t.description||'',date:t.release_date||t.created_at||'',year:(t.release_date||'').slice(0,4),downloads:t.play_count||0,album:t.album_name||t.album?.name||'',permalink:t.permalink||'',artwork:t.artwork?.['150x150']||t.artwork?.['480x480']||'',audius:true}));
    if(musicView==='authors'){
     const authors=new Map();docs.forEach(x=>(Array.isArray(x.creator)?x.creator:[x.creator]).filter(Boolean).forEach(a=>{const key=String(a).trim();if(key&&!authors.has(key))authors.set(key,{name:key,count:1,track:x}) ;else if(key)authors.get(key).count++}));
     const target=$('#musicResults');if(!target)return;
