@@ -31,12 +31,13 @@ header,.hero-card,.feature,.download-card,.faq,.footer,.panel,.card{background:r
 a,button,.pill{border-radius:999px}
 input,textarea,select{border-radius:18px}
 .logo{border-radius:16px}
+.winbtn svg{width:16px;height:16px;display:block}
 </style></head>
 <body><div id="shell"><header id="titlebar"><button class="winbtn app-icon" id="appIconBtn" type="button" title="Свернуть" aria-label="Свернуть">◈</button><nav id="tabs"><button class="tabbtn active" id="messengerTab" type="button">Мессенджер</button><button class="tabbtn" id="archiveTab" type="button">Архив</button></nav><div id="dragspace" aria-hidden="true"></div>
-<button class="winbtn reload" id="reloadBtn" title="Перезагрузить" aria-label="Перезагрузить" type="button">↻</button>
-<button class="winbtn" id="minimizeBtn" title="Свернуть" aria-label="Свернуть" type="button">−</button>
-<button class="winbtn" id="maximizeBtn" title="Развернуть" aria-label="Развернуть" type="button">□</button>
-<button class="winbtn close" id="closeBtn" title="Закрыть" aria-label="Закрыть" type="button">×</button></header>
+<button class="winbtn reload" id="reloadBtn" title="Перезагрузить" aria-label="Перезагрузить" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0118 6l2 6M4 12l2 6a7 7 0 0012.5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="winbtn" id="minimizeBtn" title="Свернуть" aria-label="Свернуть" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button class="winbtn" id="maximizeBtn" title="Развернуть" aria-label="Развернуть" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+<button class="winbtn close" id="closeBtn" title="Закрыть" aria-label="Закрыть" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></header>
 <main id="content"><iframe id="messengerFrame" src="https://down-messenger.onrender.com/messenger.html" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay"></iframe><section id="archiveView"><div class="archive-card"><div class="archive-title">Архив и обновления</div><div class="archive-sub">Управление файлами Portable. Werw проверит выпуск, скачает ZIP и аккуратно заменит файлы приложения после его закрытия. Данные входа и настройки хранятся отдельно и не затрагиваются.</div><div class="archive-row"><div class="archive-meta"><b>Установленная версия</b><small id="installedVersion">Определяем…</small></div><button class="archive-action" id="checkArchiveBtn" type="button">Проверить</button></div><div class="archive-row"><div class="archive-meta"><b>Последний выпуск</b><small id="latestVersion">Пока не проверен</small></div><button class="archive-action" id="installArchiveBtn" type="button" disabled>Скачать и установить</button></div><div id="archiveStatus" role="status">Нажми «Проверить», чтобы найти обновление.</div></div></section></main></div>
 <script>
 const WERW_PORTABLE_BUILD='__WERW_PORTABLE_BUILD__';
