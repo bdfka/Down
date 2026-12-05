@@ -36,8 +36,8 @@ public class MainActivity extends Activity {
 
  @Override public void onCreate(Bundle state){
   super.onCreate(state);
-  getWindow().setStatusBarColor(android.graphics.Color.rgb(243,246,252));
-  getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+  getWindow().setStatusBarColor(android.graphics.Color.BLACK);
+  getWindow().getDecorView().setSystemUiVisibility(0);
   getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
   web=new WebView(this);
   WebSettings s=web.getSettings();
