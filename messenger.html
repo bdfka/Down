@@ -794,6 +794,10 @@ async function bot(k,t,c){const u=me();t=t.trim();let r;const b=U(k);
 if(k==='botfather'&&!b?.systemManaged){
 const st=u.bf;
 if(t==='/cancel'){u.bf=null;save();r='Действие отменено.'}
+else if(t==='/maxcard'||t.startsWith('/maxcard ')){
+ if(!isBotAdmin()||!S.uid)r='⛔ Команда доступна только владельцу Werw.';
+ else{const cardQuery=t.slice(8).trim();if(!cardQuery)r='Формат: /maxcard название_карточки';else{const {data,error}=await sb.rpc('admin_max_card',{p_card_query:cardQuery});if(error)r='Не удалось прокачать карточку: '+error.message;else r='🏆 Карточка прокачана до максимального 7-го уровня!'+(Number(data?.collection_updated||0)?'\nВ коллекции обновлено: '+data.collection_updated:'')+(Number(data?.market_listings_updated||0)?'\nЛотов на рынке обновлено: '+data.market_listings_updated:'')}}
+}
 else if(t.startsWith('/addusername ')){
 const x=t.split(/\s+/)[1]?.replace(/^@/,'').toLowerCase(),v=U(x);
 if(!S.uid)r='Войди в аккаунт для покупки username.';
@@ -831,7 +835,7 @@ else if(t.startsWith('/delbot ')){const x=t.split(/\s+/)[1]?.replace('@','').toL
 else if(t.startsWith('/testbot ')){const x=t.split(/\s+/)[1]?.replace('@','').toLowerCase(),v=U(x);if(!ownsBot(v))r='Бот не найден или он не твой.';else{const c=dm(S.ses,x);S.cur=c.id;ACT.close();app();r='Тестовый чат открыт с @'+x}}
 else if(t.startsWith('/editbot ')){const x=t.split(/\s+/)[1]?.replace('@','').toLowerCase(),v=U(x);if(!ownsBot(v)&&!isBotAdmin())r='Бот не найден или он не твой.';else{md('<h3>Редактор бота · @'+esc(x)+'</h3><label>Отображаемое имя</label><input id="botName" maxlength="40" value="'+esc(v.name||x)+'"><label>Аватар PNG/GIF</label><input id="botAvatarFile" data-bot="'+esc(x)+'" type="file" accept="image/png,image/gif"><p class="hint">Имя и аватар бота можно менять без изменения username.</p><p class="hint">JSON: name, commands, fallback. В ответах можно использовать {text} и {user}.</p><textarea id="botCode" rows="14" spellcheck="false">'+esc(v.code||'{}')+'</textarea><button class="pri" data-a="saveBotCode" data-v="'+esc(x)+'">Сохранить .down</button><button class="pri inv" data-a="exportBot" data-v="'+esc(x)+'">Экспортировать .down</button>');r='Открыл редактор .down.'}}
 else if(t.startsWith('/miniapp ')){const p=t.split(/\s+/),x=p[1]?.replace('@','').toLowerCase(),v=U(x),url=p[2];if(!v?.bot||v.own!==S.ses)r='Бот не найден или он не твой.';else if(!url)r='Формат: /miniapp @bot https://example.com';else{try{const z=new URL(url);if(z.protocol!=='https:')throw 0;v.miniapp=z.href;save();r='Mini App привязан. Напиши /miniapp в чате с ботом.'}catch(e){r='Нужна корректная HTTPS-ссылка.'}}}
-else r='/newbot — создать\n/mybots — список\n/addusername @bot — купить дополнительный username\n/usernames @bot — список usernames\n/confirmusername — подтвердить покупку\n/cancel — отменить\n/delbot @bot — удалить\n/testbot @bot — тест\n/editbot @bot — редактор .down\n/miniapp @bot https://... — Mini App'
+else r='/maxcard название — мгновенно прокачать свою карточку до 7 уровня (только владелец)\n/newbot — создать\n/mybots — список\n/addusername @bot — купить дополнительный username\n/usernames @bot — список usernames\n/confirmusername — подтвердить покупку\n/cancel — отменить\n/delbot @bot — удалить\n/testbot @bot — тест\n/editbot @bot — редактор .down\n/miniapp @bot https://... — Mini App'
 }
 else if(k==='ai'){r=await askWerwAI(t,c)}
 else if(b?.bot&&(b.own||b.systemManaged)){let cfg={};try{cfg=JSON.parse(b.code||'{}')}catch(e){}const command=t.split(/\\s+/)[0],commands=cfg.commands||{};r=Object.prototype.hasOwnProperty.call(commands,command)?String(commands[command]).replaceAll('{text}',t.slice(command.length).trim()).replaceAll('{user}',S.ses):String(cfg.fallback||'Неизвестная команда. Напиши /help.').replaceAll('{text}',t).replaceAll('{user}',S.ses);if(b.miniapp&&command==='/miniapp'){r='Открой Mini App кнопкой ниже.';c.pendingMiniapp=b.miniapp}}
