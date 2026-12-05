@@ -32,9 +32,15 @@ jobs:
           python -c "import base64; from pathlib import Path; from PIL import Image; raw=base64.b64decode(Path('brand-icon.webp.b64').read_text()); Path('portable/werw-icon.webp').write_bytes(raw); Image.open('portable/werw-icon.webp').convert('RGBA').save('portable/werw.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
       - name: Stamp portable build version
         shell: pwsh
-        run: (Get-Content portable/desktop.html -Raw).Replace('__WERW_PORTABLE_BUILD__', 'portable-${{ github.run_number }}') | Set-Content portable/desktop.html -NoNewline
+        run: |
+          $version = 'portable-${{ github.run_number }}'
+          $html = Get-Content portable/desktop.html -Raw
+          if (-not $html.Contains('__WERW_PORTABLE_BUILD__')) { throw 'Portable build placeholder not found' }
+          $html.Replace('__WERW_PORTABLE_BUILD__', $version) | Set-Content portable/desktop.html -NoNewline -Encoding utf8
+          Set-Content portable/portable-version.txt $version -NoNewline -Encoding ascii
+          if ((Get-Content portable/portable-version.txt -Raw).Trim() -ne $version) { throw 'Portable version marker mismatch' }
       - name: Build portable app
-        run: pyinstaller --noconfirm --clean --onedir --windowed --icon portable/werw.ico --name Werw --add-data "portable/desktop.html;." portable/main.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --icon portable/werw.ico --name Werw --add-data "portable/desktop.html;." --add-data "portable/portable-version.txt;." portable/main.py
       - name: Package portable folder
         run: Compress-Archive -Path dist/Werw/* -DestinationPath Down-Windows-WebView-Portable.zip
       - uses: actions/upload-artifact@v4
