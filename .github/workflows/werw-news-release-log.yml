@@ -1,0 +1,41 @@
+name: Publish Werw release notes to News
+on:
+  workflow_run:
+    workflows:
+      - Build Down Android APK
+      - Windows Python WebView Portable
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  publish-news:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish successful build to Werw News
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not configured; Werw News post was skipped."
+            exit 0
+          fi
+          case "$WORKFLOW_NAME" in
+            "Build Down Android APK") PLATFORM="Android" ;;
+            "Windows Python WebView Portable") PLATFORM="Windows Portable" ;;
+            *) echo "Unsupported workflow: $WORKFLOW_NAME"; exit 0 ;;
+          esac
+          BODY="$(printf '🚀 Werw — обновление опубликовано\n\nПлатформа: %s\nСборка: #%s\nИзменения: %s\nКоммит: %s\nСборка и артефакты: %s' "$PLATFORM" "$RUN_NUMBER" "$COMMIT_MESSAGE" "${COMMIT_SHA:0:7}" "$RUN_URL")"
+          PAYLOAD="$(jq -n --arg conversation_id "e5481f0c-65fe-4318-b8be-2f251f1e6b86" --arg sender_id "86bb0ba3-3eff-48f0-a244-fe002eaabd44" --arg body "$BODY" '{conversation_id:$conversation_id,sender_id:$sender_id,body:$body,kind:"text"}')"
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://hzwsxszdslebzmzpamjs.supabase.co/rest/v1/messages" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            --data "$PAYLOAD"
