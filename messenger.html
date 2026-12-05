@@ -165,6 +165,7 @@ function startRealtimeSync(){
  })
  .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},()=>{if(me()?.admin){loadAdminInbox();refreshAdminStats()}})
  .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},()=>{if(me()?.admin)loadAdminInbox();else if(S.cur&&DB.chats[S.cur]&&isb(DB.chats[S.cur])&&other(DB.chats[S.cur]).u==='support')loadSupportThread(DB.chats[S.cur])})
+ .on('postgres_changes',{event:'*',schema:'public',table:'system_bots'},payload=>{const b=payload.new;if(!b?.username)return;const u=DB.users[b.username]||{};DB.users[b.username]=Object.assign(u,{u:b.username,name:b.display_name,bot:1,code:b.code||'{}',miniapp:b.miniapp||'',avatarPath:b.avatar_path||'',ver:b.is_verified?1:0,systemManaged:!!(b.code&&b.code!=='{}')});if(S.cur&&DB.chats[S.cur]?.t==='dm'&&other(DB.chats[S.cur]).u===b.username)rChat();rItems()})
  .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Werw realtime:',status,error?.message||'')});
  presenceChannel=sb.channel('down-online-presence',{config:{presence:{key:S.uid}}})
  .on('presence',{event:'sync'},()=>{liveOnlineCount=Object.keys(presenceChannel.presenceState()||{}).length;renderLiveStats()})
