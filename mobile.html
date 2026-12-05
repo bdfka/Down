@@ -236,7 +236,7 @@ button{max-width:100%;min-width:0}
 
 /* Smooth gesture controls */
 .swipe-handle{display:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 0 12px;touch-action:none;cursor:grab;user-select:none;color:var(--g3)}
-.swipe-handle span{display:block;width:42px;height:5px;border-radius:999px;background:var(--accent);font-size:0;line-height:0;letter-spacing:0;color:transparent;box-shadow:0 0 0 1px rgba(37,211,102,.12)}
+.swipe-handle span{display:block;width:42px;height:5px;border-radius:999px;background:var(--accent);font-size:0;line-height:0;letter-spacing:0;color:transparent;box-shadow:0 0 0 1px var(--gh)}
 .swipe-handle small{font-size:10px;opacity:.8}
 .swipe-guide{display:none}
 .werw-device-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--g2)}
@@ -453,6 +453,43 @@ html[data-werw-theme] .auth .logo,html[data-werw-theme] .auth>small{color:var(--
 html[data-werw-theme] .auth{background:var(--bg)!important;border-color:var(--gh)!important;color:var(--fg)!important;box-shadow:none!important}
 html[data-werw-theme] .send-btn{box-shadow:none!important}
 html[data-werw-theme] ::selection{background:var(--accent)!important;color:#000!important}
+
+/* Unified Werw palette: gestures, chat headers, archive, media and navigation */
+html[data-werw-theme]{color-scheme:var(--werw-color-scheme,dark)!important;accent-color:var(--accent)!important}
+html[data-werw-theme],html[data-werw-theme] body,html[data-werw-theme] #root,html[data-werw-theme] .list,html[data-werw-theme] .main,html[data-werw-theme] #items,html[data-werw-theme] #msgs{background-color:var(--bg)!important;color:var(--fg)!important}
+html[data-werw-theme] body::before{background:radial-gradient(40vmax 40vmax at 15% 20%,var(--o1),transparent 65%),radial-gradient(45vmax 45vmax at 85% 85%,var(--o2),transparent 65%)!important;filter:none!important;opacity:.22!important}
+html[data-werw-theme] :is(.rail,.list,.main,.lh,.sr,.tp,.cmp,.ep,.et,.eg,.card,.panel,.settings,.menu,.ctxmenu,.modal,.profile,.chat-head,.chat-header,.ch,.hd,.ro,.archive-folder-row,.archive-empty,.it,.call,.toast,.music-bottom-nav){background-color:var(--g1)!important;background-image:none!important;color:var(--fg)!important;border-color:var(--g2)!important}
+html[data-werw-theme] :is(.ch,.hd,.list-head,.list-head .lh,.archive-folder-row,.archive-empty,.it,.music-head,.music-bottom-nav){color:var(--fg)!important}
+html[data-werw-theme] :is(.ch,.hd,.list-head,.archive-folder-row,.archive-empty,.it,.music-head) :is(div,b,strong,span,p,small,h1,h2,h3){color:var(--fg)!important}
+html[data-werw-theme] .it p,html[data-werw-theme] .archive-folder-row p,html[data-werw-theme] .archive-empty p,html[data-werw-theme] .hd small{color:var(--g3)!important}
+html[data-werw-theme] .swipe-handle,html[data-werw-theme] .swipe-guide{color:var(--g3)!important}
+html[data-werw-theme] .swipe-handle span{background:var(--accent)!important;box-shadow:0 0 0 1px var(--gh)!important;color:transparent!important}
+html[data-werw-theme] .swipe-guide span,html[data-werw-theme] .archive-folder-row .archive-folder-icon,html[data-werw-theme] .archive-folder-chevron{color:var(--accent)!important}
+html[data-werw-theme] :is(.rail button,.music-bottom-nav button,.tabs button,.tp button,.ab button,.topbar button,.bottom-nav button,.nav button,.list-head button,.chat-head button,.chat-header button){color:var(--fg)!important;background-color:transparent!important;border-color:var(--g2)!important}
+html[data-werw-theme] :is(.rail button.on,.music-bottom-nav button.on,.tabs .on,.tp button.on,.ab .on,.shorts-head-actions button.on){background:var(--accent)!important;color:var(--bg)!important;border-color:var(--accent)!important}
+html[data-werw-theme] :is(.pri,.primary,.btn-primary,.send-btn,.badge,.verified-badge){background:var(--accent)!important;background-image:none!important;color:var(--bg)!important;border-color:var(--accent)!important;box-shadow:none!important}
+html[data-werw-theme] :is(input,textarea,select){background:var(--g1)!important;color:var(--fg)!important;border-color:var(--g2)!important;accent-color:var(--accent)!important}
+html[data-werw-theme] select option{background:var(--bg)!important;color:var(--fg)!important}
+html[data-werw-theme] :is(.m,.message,.media-card,.photo-wrap,.video-wrap,.file-card,.voice-card,.album,.album-item,.image-preview,.media-preview,.attach-preview){border-color:var(--g2)!important}
+html[data-werw-theme] :is(.m:not(.me),.file-card,.voice-card,.media-card){background:var(--g1)!important;color:var(--fg)!important}
+html[data-werw-theme] .m.me{background:var(--accent)!important;background-image:none!important;color:var(--bg)!important;border-color:var(--accent)!important}
+html[data-werw-theme] :is(.m.me,.m.me *){color:var(--bg)!important}
+html[data-werw-theme] :is(.avatar,.av,.chat-avatar,.photo-preview,.image-preview,.media-preview){border-color:var(--g2)!important}
+html[data-werw-theme] :is(.archive-folder-row,.it,.card,.panel,.chat-head,.chat-header,.ch,.hd){box-shadow:none!important}
+html[data-werw-theme] .device-status.current{color:var(--accent)!important}
+html[data-werw-theme] .music-bottom-nav{border:1px solid var(--g2)!important;background:color-mix(in srgb,var(--bg) 88%,transparent)!important;backdrop-filter:blur(22px) saturate(140%)!important}
+html[data-werw-theme] .music-bottom-nav button.on{background:var(--accent)!important;color:var(--bg)!important}
+html[data-werw-theme] .shorts-mode #items,html[data-werw-theme] .shorts-mode .short-card{background:var(--bg)!important;color:var(--fg)!important}
+html[data-werw-theme] .shorts-mode .shorts-head{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,transparent),transparent)!important;color:var(--fg)!important}
+html[data-werw-theme] .shorts-mode .shorts-head b,html[data-werw-theme] .shorts-mode .shorts-head small{color:var(--fg)!important}
+html[data-werw-theme] .shorts-mode .shorts-head-actions button{background:var(--g1)!important;color:var(--fg)!important;border:1px solid var(--g2)!important}
+html[data-werw-theme] .shorts-mode .shorts-head-actions button.on{background:var(--accent)!important;color:var(--bg)!important}
+html[data-werw-theme] .toast{background:var(--g1)!important;color:var(--fg)!important;border-color:var(--accent)!important}
+html[data-werw-theme] #bootSplash{background:var(--bg)!important;color:var(--fg)!important}
+html[data-werw-theme] #bootSplash .boot-wordmark{color:var(--fg)!important;text-shadow:none!important}
+html[data-werw-theme] ::selection{background:var(--accent)!important;color:var(--bg)!important}
+html[data-werw-theme] ::-webkit-scrollbar-thumb{background:var(--accent)!important;border:2px solid var(--bg)!important;border-radius:20px}
+html[data-werw-theme] ::-webkit-scrollbar-track{background:var(--bg)!important}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
