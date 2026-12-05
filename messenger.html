@@ -32,6 +32,9 @@ code{background:#8883;padding:0 4px;border-radius:4px}.sp{background:var(--g3);c
 .ep{display:none;border-top:1px solid var(--g2);background:var(--g1)}.ep.show{display:block}.et{display:flex}.et button{flex:1;padding:8px;color:var(--g3)}.et .on{color:var(--fg);border-bottom:2px solid var(--fg)}
 .eg{display:flex;flex-wrap:wrap;gap:4px;padding:8px;max-height:180px;overflow:auto}.eg button{font-size:24px;padding:4px 8px;border-radius:10px}.eg button:hover{background:var(--g2)}.stb{filter:grayscale(1);font-size:34px!important}.stb small{display:block;font-size:10px}
 .ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}.ov.show{display:flex}
+/* Keep every modal above navigation and its actions inside the visible viewport. */
+#md,#ov{z-index:1000;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));}
+#md .card,#ov .card{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));}
 .card{background:var(--bg);border:1px solid var(--fg);border-radius:20px;padding:18px;width:min(460px,100%);max-height:92%;overflow:auto;position:relative}
 .card h3,.card h4{margin:6px 0}label{display:block;margin:10px 0 4px;color:var(--g3);font-size:13px}
 .pri{width:100%;margin-top:14px;padding:11px;background:var(--fg);color:var(--bg);border-radius:12px;font-weight:700}.pri.inv{background:none;color:var(--fg);border:1px solid var(--fg)}.lnk{margin-top:12px;color:var(--g3);width:100%}
@@ -239,6 +242,9 @@ body{background:var(--bg)}
 body::before{opacity:.18}
 html[data-theme="light"] body{background:radial-gradient(ellipse at 12% 0%,rgba(151,184,255,.25),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(201,176,255,.22),transparent 40%),var(--bg)}
 html[data-theme="light"] body::before{opacity:.85}
+
+/* Prevent nested panes and long forms from painting outside their parent. */
+.card>*{max-width:100%;}.card img,.card video,.card canvas{max-width:100%;}.card{overflow-x:hidden;}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
