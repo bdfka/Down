@@ -32,6 +32,9 @@ code{background:#8883;padding:0 4px;border-radius:4px}.sp{background:var(--g3);c
 .ep{display:none;border-top:1px solid var(--g2);background:var(--g1)}.ep.show{display:block}.et{display:flex}.et button{flex:1;padding:8px;color:var(--g3)}.et .on{color:var(--fg);border-bottom:2px solid var(--fg)}
 .eg{display:flex;flex-wrap:wrap;gap:4px;padding:8px;max-height:180px;overflow:auto}.eg button{font-size:24px;padding:4px 8px;border-radius:10px}.eg button:hover{background:var(--g2)}.stb{filter:grayscale(1);font-size:34px!important}.stb small{display:block;font-size:10px}
 .ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}.ov.show{display:flex}
+/* Keep every modal above navigation and its actions inside the visible viewport. */
+#md,#ov{z-index:1000;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));}
+#md .card,#ov .card{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));}
 .card{background:var(--bg);border:1px solid var(--fg);border-radius:20px;padding:18px;width:min(460px,100%);max-height:92%;overflow:auto;position:relative}
 .card h3,.card h4{margin:6px 0}label{display:block;margin:10px 0 4px;color:var(--g3);font-size:13px}
 .pri{width:100%;margin-top:14px;padding:11px;background:var(--fg);color:var(--bg);border-radius:12px;font-weight:700}.pri.inv{background:none;color:var(--fg);border:1px solid var(--fg)}.lnk{margin-top:12px;color:var(--g3);width:100%}
@@ -244,6 +247,8 @@ button{max-width:100%;min-width:0}
 /* Werw Shorts */
 .short-forward-message{display:flex;flex-direction:column;gap:6px;max-width:280px}.short-forward-message p{margin:0;font-size:12px}.short-forward-message video{width:100%;max-height:300px;border-radius:12px;background:#000}.short-forward-message a{font-size:11px;color:var(--g3)}
 .shorts-mode .list{position:fixed!important;inset:0!important;z-index:55!important;width:100%!important;max-width:none!important;height:100dvh!important;padding:0 0 calc(62px + env(safe-area-inset-bottom))!important;background:var(--bg)}
+.shorts-mode .rail{z-index:56!important;background:var(--bg);padding-bottom:calc(6px + env(safe-area-inset-bottom));}
+.shorts-mode #items{padding-bottom:calc(82px + env(safe-area-inset-bottom));}
 .shorts-mode .list-head,.shorts-mode .main{display:none!important}
 .shorts-mode #items{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;padding:10px 12px 24px}
 .shorts-head{max-width:480px;margin:0 auto 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -273,6 +278,9 @@ body{background:var(--bg)}
 body::before{opacity:.18}
 html[data-theme="light"] body{background:radial-gradient(ellipse at 12% 0%,rgba(151,184,255,.25),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(201,176,255,.22),transparent 40%),var(--bg)}
 html[data-theme="light"] body::before{opacity:.85}
+
+/* Prevent nested panes and long forms from painting outside their parent. */
+.card>*{max-width:100%;}.card img,.card video,.card canvas{max-width:100%;}.card{overflow-x:hidden;}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
@@ -567,14 +575,18 @@ function renderShortsFeed(){
  const head='<div class="shorts-head"><div><button data-a="shortExit" class="short-back">← Назад</button><b>Werw Shorts</b><small>Короткие видео сообщества</small></div><div class="shorts-head-actions"><button data-a="shortFeed" data-v="all" class="'+(shortsFeedMode==='all'?'on':'')+'">Для вас</button><button data-a="shortFeed" data-v="following" class="'+(shortsFeedMode==='following'?'on':'')+'">Подписки</button><button class="short-publish" data-a="shortCreate">＋</button></div></div>';
  const cards=rows.map(x=>{
   const p=x.profiles||{},url=shortPublicUrl(x.video_path);
-  return '<article class="short-card" data-short="'+x.id+'"><div class="short-video-wrap"><video src="'+esc(url)+'" controls playsinline preload="metadata"></video></div><div class="short-info"><div class="short-author"><button data-a="profile" data-v="'+esc(p.username||'')+'">@'+esc(p.username||'user')+'</button><button class="short-follow '+(x.following?'on':'')+'" data-a="shortFollow" data-v="'+x.owner_id+'">'+(x.following?'Вы подписаны':'Подписаться')+'</button></div><b class="short-title">'+esc(x.title||'Без названия')+'</b><p>'+esc(x.caption||'')+'</p><div class="short-actions"><button class="'+(x.liked?'on':'')+'" data-a="shortLike" data-v="'+x.id+'">♥ <small>'+x.likesCount+'</small></button><button data-a="shortComments" data-v="'+x.id+'">▢ <small>'+x.commentsCount+'</small></button><button class="'+(x.reposted?'on':'')+'" data-a="shortRepost" data-v="'+x.id+'">↻ <small>'+x.repostsCount+'</small></button><button data-a="shortShare" data-v="'+x.id+'">↗ <small>'+x.sharesCount+'</small></button><button data-a="shortForward" data-v="'+x.id+'">➤ <small>В чат</small></button></div><small class="short-date">'+new Date(x.created_at).toLocaleDateString('ru-RU')+'</small></div></article>';
+  return '<article class="short-card" data-short="'+x.id+'"><div class="short-video-wrap"><video data-src="'+esc(url)+'" controls playsinline preload="none"></video></div><div class="short-info"><div class="short-author"><button data-a="profile" data-v="'+esc(p.username||'')+'">@'+esc(p.username||'user')+'</button><button class="short-follow '+(x.following?'on':'')+'" data-a="shortFollow" data-v="'+x.owner_id+'">'+(x.following?'Вы подписаны':'Подписаться')+'</button></div><b class="short-title">'+esc(x.title||'Без названия')+'</b><p>'+esc(x.caption||'')+'</p><div class="short-actions"><button class="'+(x.liked?'on':'')+'" data-a="shortLike" data-v="'+x.id+'">♥ <small>'+x.likesCount+'</small></button><button data-a="shortComments" data-v="'+x.id+'">▢ <small>'+x.commentsCount+'</small></button><button class="'+(x.reposted?'on':'')+'" data-a="shortRepost" data-v="'+x.id+'">↻ <small>'+x.repostsCount+'</small></button><button data-a="shortShare" data-v="'+x.id+'">↗ <small>'+x.sharesCount+'</small></button><button data-a="shortForward" data-v="'+x.id+'">➤ <small>В чат</small></button></div><small class="short-date">'+new Date(x.created_at).toLocaleDateString('ru-RU')+'</small></div></article>';
  }).join('');
  box.innerHTML=head+(cards||'<div class="shorts-empty"><div>▶</div><b>'+(shortsFeedMode==='following'?'Пока нет видео от подписок':'Здесь пока пусто')+'</b><p>Опубликуй первый короткий ролик или подпишись на авторов.</p><button class="pri" data-a="shortCreate">Опубликовать шортс</button></div>');
+ const videos=[...box.querySelectorAll('video[data-src]')];
+ const loadVideo=v=>{if(!v.src){v.src=v.dataset.src;v.load()}};
+ if(videos[0])loadVideo(videos[0]);
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){loadVideo(entry.target);observer.unobserve(entry.target)}}),{root:box,rootMargin:'500px 0px',threshold:0.01});videos.slice(1).forEach(v=>observer.observe(v))}else videos.slice(1,3).forEach(loadVideo);
 }
 async function rShorts(){
  const box=$('#items');if(!box)return;$('#root').className='shorts-mode';box.innerHTML='<div class="shorts-loading">Загружаем Shorts…</div>';
  const seq=++shortsLoadSeq;
- const {data,error}=await sb.from('shorts').select('id,owner_id,title,caption,video_path,created_at,profiles!shorts_owner_id_fkey(username,display_name,avatar_emoji,avatar_color,avatar_path,is_verified)').order('created_at',{ascending:false}).limit(50);
+ const {data,error}=await sb.from('shorts').select('id,owner_id,title,caption,video_path,created_at,profiles!shorts_owner_id_fkey(username,display_name,avatar_emoji,avatar_color,avatar_path,is_verified)').order('created_at',{ascending:false}).limit(15);
  if(seq!==shortsLoadSeq)return;
  if(error){box.innerHTML='<div class="shorts-empty"><b>Не удалось загрузить Shorts</b><p>'+esc(error.message)+'</p></div>';return}
  const rows=data||[],ids=rows.map(x=>x.id),owners=[...new Set(rows.map(x=>x.owner_id))];
@@ -1069,8 +1081,8 @@ modalLayer.addEventListener('touchstart',e=>{const card=e.target.closest('.card'
 modalLayer.addEventListener('touchmove',e=>{if(!werwModalTouch)return;const t=e.touches[0],dx=t.clientX-werwModalTouch.x,dy=t.clientY-werwModalTouch.y;if(Math.abs(dx)>7||dy>7)e.preventDefault();werwModalTouch.card.style.transform='translate3d('+dx+'px,'+Math.max(0,dy)+'px,0)';werwModalTouch.card.style.opacity=String(Math.max(.68,1-Math.max(Math.abs(dx),Math.max(0,dy))*.0014))},{passive:false});
 modalLayer.addEventListener('touchend',e=>{if(!werwModalTouch)return;const t=e.changedTouches[0],dx=t.clientX-werwModalTouch.x,dy=t.clientY-werwModalTouch.y,card=werwModalTouch.card;werwModalTouch=null;card.style.transition='transform .15s cubic-bezier(.2,.8,.2,1),opacity .15s ease';if(dy>72||Math.abs(dx)>86){card.style.transform='translate3d('+dx*1.35+'px,'+Math.max(0,dy)*1.35+'px,0)';card.style.opacity='.55';card.addEventListener('transitionend',()=>ACT.close(),{once:true})}else{card.style.transform='translate3d(0,0,0)';card.style.opacity='1';card.addEventListener('transitionend',()=>{card.style.transition='';card.style.transform='';card.style.opacity=''}, {once:true})}},{passive:true});
 let werwArchiveSwipe=null;
-document.addEventListener('touchstart',e=>{const row=e.target.closest('.it[data-a="open"]');if(!row||S.tab!=='chats'||$('#md')?.classList.contains('show'))return;const t=e.touches[0];werwArchiveSwipe={row,id:row.dataset.v,x:t.clientX,y:t.clientY}},{passive:true});
-document.addEventListener('touchend',e=>{if(!werwArchiveSwipe)return;const t=e.changedTouches[0],g=werwArchiveSwipe;werwArchiveSwipe=null;const dy=t.clientY-g.y,dx=t.clientX-g.x;if(dy<-65&&Math.abs(dx)<55){g.row.classList.add('archive-swipe');toggleChatArchive(g.id)}},{passive:true});
+document.addEventListener('touchstart',e=>{const list=e.target.closest('#items');if(!list||S.tab!=='chats'||S.cur||$('#md')?.classList.contains('show'))return;const t=e.touches[0];werwArchiveSwipe={list,x:t.clientX,y:t.clientY,fold:S.fold}},{passive:true});
+document.addEventListener('touchend',e=>{if(!werwArchiveSwipe)return;const t=e.changedTouches[0],g=werwArchiveSwipe;werwArchiveSwipe=null;const dx=t.clientX-g.x,dy=t.clientY-g.y;if(Math.abs(dx)<78||Math.abs(dx)<Math.abs(dy)*1.25)return;if(dx<0&&g.fold!=='archive'){S.fold='archive';S.q='';rRail();rItems();toast('Архив')}else if(dx>0&&g.fold==='archive'){S.fold='all';S.q='';rRail();rItems();toast('Все чаты')}},{passive:true});
 document.addEventListener('click',e=>{if(e.target.id==='md')return ACT.close();const t=e.target.closest('[data-a]');if(t&&ACT[t.dataset.a])ACT[t.dataset.a](t)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;rItems()}});document.addEventListener('change',e=>{if(e.target.id==='stickerFile')uploadSticker(e.target);if(e.target.id==='fileInput')uploadAttachment(e.target);if(e.target.id==='avatarFile')uploadProfileAvatar(e.target);if(e.target.id==='botAvatarFile')uploadBotAvatar(e.target)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='in'&&!e.shiftKey&&me().set.ent){e.preventDefault();ACT.send()}else if(e.target.closest('.auth')){const b=$('.auth .pri');if(b)b.click()}});
