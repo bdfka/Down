@@ -28,10 +28,6 @@ class WindowApi:
         self._lock = threading.Lock()
         self._maximized = False
 
-    def attach(self, window):
-        global _window
-        _window = window
-
     def minimize(self):
         if _window is not None:
             _window.minimize()
@@ -238,7 +234,8 @@ def main():
         background_color="#090b12",
         text_select=True,
     )
-    api.attach(window)
+    global _window
+    _window = window
     # Keep WebView cookies, auth session and local preferences outside the replaceable app folder.
     app_data = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home())
     storage_dir = app_data / "Werw" / "WebView"
