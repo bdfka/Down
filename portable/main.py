@@ -72,15 +72,24 @@ class WindowApi:
 
     @staticmethod
     def _latest_release():
-        request = urllib.request.Request(
-            RELEASES_API,
-            headers={"Accept": "application/vnd.github+json", "User-Agent": "Werw-Portable-Updater"},
-        )
-        with urllib.request.urlopen(request, timeout=10) as response:
-            releases = json.loads(response.read().decode("utf-8"))
-        portable = [r for r in releases if isinstance(r.get("tag_name"), str)
-                    and r["tag_name"].startswith("portable-")
-                    and r["tag_name"][9:].isdigit()]
+        portable = []
+        # GitHub's release list also contains Android/other releases. Fetch pages
+        # until exhausted so unrelated releases cannot hide the newest Portable tag.
+        for page in range(1, 11):
+            url = f"https://api.github.com/repos/bdfka/Down/releases?per_page=100&page={page}"
+            request = urllib.request.Request(
+                url,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "Werw-Portable-Updater"},
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                releases = json.loads(response.read().decode("utf-8"))
+            if not releases:
+                break
+            portable.extend(r for r in releases if isinstance(r.get("tag_name"), str)
+                            and r["tag_name"].startswith("portable-")
+                            and r["tag_name"][9:].isdigit())
+            if len(releases) < 100:
+                break
         portable.sort(key=lambda r: int(r["tag_name"][9:]), reverse=True)
         for release in portable:
             asset = next((a for a in release.get("assets", [])
@@ -187,6 +196,12 @@ class WindowApi:
                              if (p / "Werw.exe").is_file() and (p / "_internal").is_dir()), None)
             if not app_root:
                 raise ValueError("Не найден Werw.exe и папка _internal даже после распаковки вложенного ZIP")
+
+            # Refuse to install an archive whose embedded UI build stamp does not
+            # match the release selected by the updater.
+            staged_shell = app_root / "desktop.html"
+            if not staged_shell.is_file() or version not in staged_shell.read_text(encoding="utf-8"):
+                raise ValueError(f"Версия архива не совпадает с выпуском {version}. Файлы не заменены.")
 
             # Copy the real application root, not an outer wrapper directory.
             normalized_stage = work_dir / "ready"
