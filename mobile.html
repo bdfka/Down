@@ -1004,12 +1004,12 @@ async function loadProfileChannels(){
 async function showcase(){
  if(!S.uid)return toast('Войди в аккаунт');
  const [{data:items,error},{data:pins,error:pinError}]=await Promise.all([
-  sb.from('user_cards').select('store_item_id,quantity,store_items(id,name,description,payload)').eq('user_id',S.uid).gt('quantity',0).order('acquired_at',{ascending:false}),
+  sb.from('user_cards').select('store_item_id,quantity,custom_name,custom_emoji,custom_background,customization_value,store_items(id,name,description,payload)').eq('user_id',S.uid).gt('quantity',0).order('acquired_at',{ascending:false}),
   sb.from('user_profile_showcase').select('store_item_id,position').eq('user_id',S.uid).order('position')
  ]);
  if(error||pinError)return toast('Не удалось загрузить коллекцию: '+(error||pinError).message);
  const selected=new Set((pins||[]).map(x=>x.store_item_id));
- const html=(items||[]).map(x=>{const p=x.store_items||{};return '<button data-a="toggleShowcase" data-v="'+x.store_item_id+'" class="gift-card '+giftRarity(p.payload?.rarity)+'" style="text-align:left"><div class="gift-card-inner"><div class="gift-card-top"><span class="gift-rarity">'+(selected.has(x.store_item_id)?'В ПРОФИЛЕ':'МОЯ КОЛЛЕКЦИЯ')+'</span><span class="gift-stars">'+(selected.has(x.store_item_id)?'✓':'＋')+'</span></div><div class="gift-art"><div class="gift-emoji">'+esc(p.payload?.emoji||'🎁')+'</div></div><div class="gift-info"><div class="gift-name">'+esc(p.name||'Коллекционка')+'</div><div class="gift-desc">В наличии · ×'+x.quantity+'</div></div></div></button>'}).join('');
+ const html=(items||[]).map(x=>{const p=x.store_items||{},name=x.custom_name||p.name||'Коллекционка',emoji=x.custom_emoji||p.payload?.emoji||'🎁',bg=/^#[0-9a-f]{6}$/i.test(x.custom_background||'')?x.custom_background:'';return '<button data-a="toggleShowcase" data-v="'+x.store_item_id+'" class="gift-card '+giftRarity(p.payload?.rarity)+'" style="text-align:left;'+(bg?'background:'+bg:'')+'"><div class="gift-card-inner"><div class="gift-card-top"><span class="gift-rarity">'+(selected.has(x.store_item_id)?'В ПРОФИЛЕ':'МОЯ КОЛЛЕКЦИЯ')+'</span><span class="gift-stars">'+(selected.has(x.store_item_id)?'✓':'＋')+'</span></div><div class="gift-art"><div class="gift-emoji">'+esc(emoji)+'</div></div><div class="gift-info"><div class="gift-name">'+esc(name)+'</div><div class="gift-desc">В наличии · ×'+x.quantity+'</div></div></div></button>'}).join('');
  md('<div class="gift-heading"><span class="gift-kicker">PROFILE SHOWCASE</span><h3>Коллекционки в профиле</h3><p class="hint">Закрепи до 6 предметов из своей коллекции. Нажми на карточку, чтобы добавить или убрать её.</p></div><div class="gift-grid">'+(html||'<p class="hint">Коллекция пока пуста — получи подарки в магазине.</p>')+'</div><p class="hint">Выбрано: '+selected.size+'/6</p>');
 }
 async function toggleShowcase(e){
