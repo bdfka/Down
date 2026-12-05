@@ -1070,7 +1070,7 @@ async function saveCardCustomization(){
 }
 function cardListForm(){
  if(!selectedCard)return;
- md('<h3>Выставить на рынок</h3><p class="hint">'+esc(selectedCard.name)+' · доступно ×'+selectedCard.qty+'</p><label>Количество карточек</label><input id="cardQty" type="number" min="1" max="'+selectedCard.qty+'" value="1"><label>Цена за одну карточку в Монетах</label><input id="cardPrice" type="number" min="1" step="1" placeholder="Например, 250"><p class="hint">Карточки будут временно зарезервированы в лоте. Если передумаешь, лот можно отменить и вернуть остаток.</p><button class="pri" data-a="createCardListing">Опубликовать лот</button><button class="pri inv" data-a="manageCard" data-v="'+selectedCard.id+'">Назад</button>');
+ md('<h3>Выставить на рынок</h3><p class="hint">'+esc(selectedCard.name)+' · доступно ×'+selectedCard.qty+'</p><label>Количество карточек</label><input id="cardQty" type="number" min="1" max="'+selectedCard.qty+'" value="1"><label>Цена за одну карточку в Монетах</label><input id="cardPrice" type="number" min="1" step="1" value="'+Math.max(1,selectedCard.price+selectedCard.customizationValue)+'" placeholder="Например, 250"><p class="hint">Карточки будут временно зарезервированы в лоте. Если передумаешь, лот можно отменить и вернуть остаток.</p><button class="pri" data-a="createCardListing">Опубликовать лот</button><button class="pri inv" data-a="manageCard" data-v="'+selectedCard.id+'">Назад</button>');
 }
 async function createCardListing(){
  if(!selectedCard)return;
