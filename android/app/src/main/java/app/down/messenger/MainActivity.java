@@ -177,7 +177,8 @@ public class MainActivity extends Activity {
  }
 
  @Override protected void onDestroy(){
-  if(pendingFileCallback!=null){pendingFileCallback.onReceiveValue(null);pendingFileCallback=null;}\n  if(web!=null){web.destroy();web=null;}
+  if(pendingFileCallback!=null){pendingFileCallback.onReceiveValue(null);pendingFileCallback=null;}
+  if(web!=null){web.destroy();web=null;}
   super.onDestroy();
  }
 }
