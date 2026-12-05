@@ -18,52 +18,55 @@ RELEASES_API = "https://api.github.com/repos/bdfka/Down/releases?per_page=15"
 ARCHIVE_NAME = "Down-Windows-WebView-Portable.zip"
 MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
 
+# Keep the native pywebview window outside the object exposed to JavaScript.
+_window = None
+
 
 class WindowApi:
     def __init__(self):
-        self.window = None
         self._drag_origin = None
         self._lock = threading.Lock()
         self._maximized = False
 
     def attach(self, window):
-        self.window = window
+        global _window
+        _window = window
 
     def minimize(self):
-        if self.window:
-            self.window.minimize()
+        if _window is not None:
+            _window.minimize()
         return True
 
     def toggle_maximize(self):
-        if not self.window:
+        if _window is None:
             return False
         if self._maximized:
-            self.window.restore()
+            _window.restore()
             self._maximized = False
             return False
-        self.window.maximize()
+        _window.maximize()
         self._maximized = True
         return True
 
     def close(self):
-        if self.window:
-            self.window.destroy()
+        if _window is not None:
+            _window.destroy()
         return True
 
     def begin_drag(self, screen_x, screen_y):
-        if not self.window or self._maximized:
+        if _window is None or self._maximized:
             return False
         with self._lock:
-            self._drag_origin = (int(screen_x), int(screen_y), *self.window.get_position())
+            self._drag_origin = (int(screen_x), int(screen_y), *_window.get_position())
         return True
 
     def move_drag(self, screen_x, screen_y):
         with self._lock:
             origin = self._drag_origin
-        if not self.window or not origin:
+        if _window is None or not origin:
             return False
         sx, sy, wx, wy = origin
-        self.window.move(wx + int(screen_x) - sx, wy + int(screen_y) - sy)
+        _window.move(wx + int(screen_x) - sx, wy + int(screen_y) - sy)
         return True
 
     def end_drag(self):
@@ -212,8 +215,8 @@ class WindowApi:
             flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
             subprocess.Popen(["cmd.exe", "/c", str(script)], cwd=str(install_dir),
                              creationflags=flags, close_fds=True)
-            if self.window:
-                self.window.destroy()
+            if _window is not None:
+                _window.destroy()
             return {"scheduled": True, "version": version}
         except Exception as exc:
             return {"scheduled": False, "error": str(exc)}
