@@ -72,37 +72,22 @@ class WindowApi:
 
     @staticmethod
     def _latest_release():
-        # Atom feed avoids GitHub REST API rate limits for anonymous clients.
+        # A tiny manifest on raw.githubusercontent.com avoids anonymous GitHub API/feed limits.
+        manifest_url = "https://raw.githubusercontent.com/bdfka/Down/main/portable/latest.json"
         request = urllib.request.Request(
-            RELEASES_FEED,
-            headers={"Accept": "application/atom+xml", "User-Agent": "Werw-Portable-Updater"},
+            manifest_url,
+            headers={"Accept": "application/json", "User-Agent": "Werw-Portable-Updater"},
         )
         with urllib.request.urlopen(request, timeout=15) as response:
-            feed = response.read().decode("utf-8", errors="replace")
-        import re
-        entries = re.findall(r"<entry>(.*?)</entry>", feed, flags=re.S)
-        releases = []
-        for entry in entries:
-            title = re.search(r"<title[^>]*>(.*?)</title>", entry, flags=re.S)
-            link = re.search(r'<link[^>]+href="([^"]+)"', entry)
-            link_url = link.group(1) if link else ""
-            tag_match = re.search(r"/releases/tag/(portable-\d+)", link_url)
-            tag = tag_match.group(1) if tag_match else (
-                re.sub(r"<[^>]+>", "", title.group(1)).strip() if title else ""
-            )
-            if tag.startswith("portable-") and tag[9:].isdigit():
-                releases.append((int(tag[9:]), tag, link_url))
-        for _, tag, _ in sorted(releases, reverse=True):
-            asset_url = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
-            head = urllib.request.Request(asset_url, method="HEAD",
-                                          headers={"User-Agent": "Werw-Portable-Updater"})
-            try:
-                with urllib.request.urlopen(head, timeout=12) as response:
-                    if response.status < 400:
-                        return {"tag_name": tag}, {"browser_download_url": asset_url}
-            except Exception:
-                continue
-        return None, None
+            manifest = json.loads(response.read().decode("utf-8"))
+        tag = manifest.get("tag_name", "")
+        asset_url = manifest.get("download_url", "")
+        if not (isinstance(tag, str) and tag.startswith("portable-") and tag[9:].isdigit()):
+            raise ValueError("Некорректная версия в манифесте обновлений")
+        expected_url = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
+        if asset_url != expected_url:
+            raise ValueError("Некорректная ссылка на архив обновления")
+        return {"tag_name": tag}, {"browser_download_url": asset_url}
 
     def check_update(self, current_version):
         try:
