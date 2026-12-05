@@ -31,7 +31,8 @@ html[data-werw-theme] .hub{background:var(--accent)!important;border-color:var(-
 html[data-werw-theme] .pointer{border-top-color:var(--accent)!important}
 html[data-werw-theme] .spin{background:var(--accent)!important;color:var(--bg)!important}
 html[data-werw-theme] .rule.win b,html[data-werw-theme] .rule.lose b{color:var(--accent)!important}
-</style></head><body><div class="wrap"><header class="top"><div class="brand"><i>W</i>Werw · Mini App</div><a href="/" style="color:#8ff0ae;text-decoration:none">Werw ↗</a></header><section class="hero"><div class="tag">SYSTEM BOT</div><h1 id="heading">Загрузка…</h1><p class="muted" id="sub"></p></section><main id="app"><div class="panel">Подключаем аккаунт…</div></main></div><div class="toast" id="toast"></div>
+</style><script src="/werw-icons.js"></script>
+</head><body><div class="wrap"><header class="top"><div class="brand"><i>W</i>Werw · Mini App</div><a href="/" style="color:#8ff0ae;text-decoration:none">Werw ↗</a></header><section class="hero"><div class="tag">SYSTEM BOT</div><h1 id="heading">Загрузка…</h1><p class="muted" id="sub"></p></section><main id="app"><div class="panel">Подключаем аккаунт…</div></main></div><div class="toast" id="toast"></div>
 <script>
 const URL='https://hzwsxszdslebzmzpamjs.supabase.co',KEY='sb_publishable_if031z_AUeXH1RhGX7svrw_nbAEnIwB',sb=supabase.createClient(URL,KEY),$=id=>document.getElementById(id),params=new URLSearchParams(location.search),bot=params.get('bot')||'ai',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=null,session=null;const cfg={ai:['Werw AI','Задай вопрос о Werw — помощник ответит прямо здесь.'],botfather:['BotFather','Управляй своими ботами и открывай инструменты Werw.'],reports:['Жалобы','Отправь жалобу на пользователя команде Werw.'],support:['Поддержка','Создай обращение и напиши команде поддержки.']};
@@ -43,7 +44,7 @@ async function loadBots(){
  if(error){$('app').innerHTML='<div class="panel">Не удалось загрузить ботов: '+esc(error.message)+'</div>';return}
  const rows=(data||[]).map(b=>'<div class="item"><b>'+esc(b.display_name||b.username)+'</b><div class="status">@'+esc(b.username)+' · '+(b.is_active?'Активен':'Выключен')+'</div><p class="muted">'+esc(b.description||'')+'</p></div>').join('');
  const botList=rows||'<p class="muted">Пока нет ботов. Напиши @BotFather команду /newbot.</p>';
- $('app').innerHTML='<section class="panel"><h2>Мои боты</h2><p class="muted">Твои боты, созданные через BotFather.</p>'+botList+'</section><section class="panel"><h3>Инструменты</h3><div class="row">'+link('/giveaway.html','🎁 Запустить розыгрыш')+link('/','Открыть Werw')+'</div></section>';
+ $('app').innerHTML='<section class="panel"><h2>Мои боты</h2><p class="muted">Твои боты, созданные через BotFather.</p>'+botList+'</section><section class="panel"><h3>Инструменты</h3><div class="row">'+link('/giveaway.html',WerwIcons.svg('gift',16)+' Запустить розыгрыш')+link('/','Открыть Werw')+'</div></section>';
 }
 
 async function loadSupport(){
