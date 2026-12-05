@@ -617,7 +617,7 @@ document.addEventListener('click',e=>{const m=$('#cm');if(m&&!e.target.closest('
 window.addEventListener('werw-share',e=>{const text=String(e.detail?.text||'').trim();if(!text)return;pendingExternalShare=text;if($('#in'))insertPendingExternalShare();else toast('Пересланный текст принят. Открой чат Werw — он вставится в поле сообщения')});
 window.addEventListener('storage',e=>{if(e.key==='down_db'&&e.newValue){try{DB=JSON.parse(e.newValue)}catch(x){return}if(S.ses&&!me()){ACT.out()}else if(S.ses){rItems();rMsgs()}}});
 if(S.ses)ensureSystemBots();app();
-setInterval(pollCurrentRemoteChat,3500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollCurrentRemoteChat()});window.addEventListener('focus',pollCurrentRemoteChat);
+setInterval(pollCurrentRemoteChat,1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollCurrentRemoteChat()});window.addEventListener('focus',pollCurrentRemoteChat);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Werw service worker:',e.message));
 // Keep the Render web service warm while this page is open: one lightweight request every 3 minutes.
 setInterval(()=>{fetch('/',{method:'HEAD',cache:'no-store',credentials:'same-origin'}).catch(()=>{})},180000);
