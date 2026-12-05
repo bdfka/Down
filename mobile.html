@@ -205,6 +205,34 @@ function startRealtimeSync(){
  .on('presence',{event:'sync'},()=>{liveOnlineCount=Object.keys(presenceChannel.presenceState()||{}).length;renderLiveStats()})
  .subscribe(async status=>{if(status==='SUBSCRIBED'){const {error}=await presenceChannel.track({username:S.ses,joined_at:new Date().toISOString()});if(error)console.warn('Presence track:',error.message)}});
 }
+let remoteChatPollBusy=false;
+async function pollCurrentRemoteChat(){
+ if(remoteChatPollBusy||!sb||!S.uid||document.visibilityState==='hidden')return;
+ const c=DB.chats[S.cur];if(!c?.online||!c.id)return;
+ remoteChatPollBusy=true;
+ try{
+  const cut=Number(chatPref(c.id).clearedAt||0);
+  const last=Math.max(cut,...(c.msgs||[]).map(m=>Number(m.ts)||0));
+  const since=new Date(Math.max(0,last-2500)).toISOString();
+  const {data,error}=await sb.from('messages').select('id,body,kind,attachment_id,created_at,sender_id,profiles!messages_sender_id_fkey(username,display_name,avatar_emoji,avatar_color,avatar_path,is_premium,is_admin,is_verified,is_banned)').eq('conversation_id',c.id).is('deleted_at',null).gte('created_at',since).order('created_at',{ascending:true}).limit(100);
+  if(error){console.warn('Werw chat sync:',error.message);return}
+  let changed=false,needsFiles=false;
+  for(const x of data||[]){
+   const ts=Date.parse(x.created_at)||Date.now();if(ts<=cut||c.msgs.some(m=>m.id===x.id))continue;
+   const who=x.sender_id===S.uid?S.ses:(x.profiles?.username||c.remoteUser||'');
+   c.msgs.push({id:x.id,f:who,t:x.body||'',k:x.kind==='sticker'?'s':x.kind==='file'?'f':'t',ts});
+   if(x.sender_id!==S.uid)notifyIncomingMessage(c,x,who);
+   if(x.attachment_id)needsFiles=true;
+   changed=true;
+  }
+  if(changed){
+   c.msgs.sort((x,y)=>(x.ts||0)-(y.ts||0));save();
+   if(needsFiles)await loadRemoteMessages(c);else if(S.cur===c.id)rMsgs();
+   rItems();
+  }
+ }catch(e){console.warn('Werw chat sync failed:',e.message)}
+ finally{remoteChatPollBusy=false}
+}
 function subscribeRemoteMessages(c){if(c?.online)startRealtimeSync()}
 async function openRemoteDm(k){const u=remoteProfiles[k]||DB.users[k];if(!u?.uid||!S.uid)return false;const {data:id,error}=await sb.rpc('get_or_create_dm',{p_username:k});if(error){toast('Не удалось открыть чат: '+error.message);return true}const c=DB.chats[id]||(DB.chats[id]={id,t:'dm',m:[S.ses,k],msgs:[],online:true,remoteUser:k});c.online=true;c.remoteUser=k;if(!c.m.includes(S.ses))c.m.push(S.ses);if(!c.m.includes(k))c.m.push(k);S.q='';ACT.close();S.cur=id;app();await loadRemoteMessages(c);subscribeRemoteMessages(c);return true}
 async function cacheRemoteContacts(){if(!S.uid)return;const {data,error}=await sb.from('contacts').select('contact_id,profiles!contacts_contact_id_fkey(id,username,display_name,bio,avatar_emoji,avatar_color,avatar_path,is_premium,is_admin,is_verified,is_banned)').eq('user_id',S.uid);if(error){console.warn('contact cache',error.message);return}(data||[]).filter(x=>x.status==='accepted').map(x=>x.profiles).filter(Boolean).forEach(p=>{const u=profileUser(p);remoteProfiles[u.u]=u;DB.users[u.u]=Object.assign(DB.users[u.u]||{},u);if(!me().contacts.includes(u.u))me().contacts.push(u.u)})}
@@ -623,6 +651,7 @@ document.addEventListener('click',e=>{const m=$('#cm');if(m&&!e.target.closest('
 window.addEventListener('werw-share',e=>{const text=String(e.detail?.text||'').trim();if(!text)return;pendingExternalShare=text;if($('#in'))insertPendingExternalShare();else toast('Пересланный текст принят. Открой чат Werw — он вставится в поле сообщения')});
 window.addEventListener('storage',e=>{if(e.key==='down_db'&&e.newValue){try{DB=JSON.parse(e.newValue)}catch(x){return}if(S.ses&&!me()){ACT.out()}else if(S.ses){rItems();rMsgs()}}});
 if(S.ses)ensureSystemBots();app();
+setInterval(pollCurrentRemoteChat,3500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollCurrentRemoteChat()});window.addEventListener('focus',pollCurrentRemoteChat);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Werw service worker:',e.message));
 
 /* Swipe right in a conversation to return to the chat list */
