@@ -980,9 +980,17 @@ async function loadGiveawayNotifications(){
 function startGiveawayPolling(){if(giveawayPollTimer)clearInterval(giveawayPollTimer);giveawayPollTimer=setInterval(async()=>{if(!S.uid)return;const {data:premium}=await sb.rpc('werw_refresh_premium');if(typeof premium==='boolean'&&me()){me().prem=premium?1:0;save()}await refreshGiveawayData();await loadGiveawayNotifications()},30000)}
 async function createGiveawayFromAdmin(){
  if(!me()?.admin)return toast('Только администратор может создавать розыгрыши');
- const title=$('#gwTitle')?.value?.trim()||'',description=$('#gwDescription')?.value||'',coverInput=$('#gwCover')?.value?.trim()||'',color=$('#gwColor')?.value||'#10251a',hours=Math.max(1,Math.min(720,Number($('#gwHours')?.value)||24));let cover=coverInput;const coverFile=$('#gwCoverFile')?.files?.[0];if(coverFile){if(!/^image\/(png|jpeg|webp|gif)$/.test(coverFile.type)||coverFile.size>5*1024*1024)return toast('Обложка должна быть PNG/JPG/WebP/GIF до 5 МБ');const ext=(coverFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path=S.uid+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const {error:uploadError}=await sb.storage.from('werw-giveaway-covers').upload(path,coverFile,{cacheControl:'31536000',upsert:false,contentType:coverFile.type});if(uploadError)return toast('Не удалось загрузить обложку: '+uploadError.message);cover=sb.storage.from('werw-giveaway-covers').getPublicUrl(path).data.publicUrl;}
+ const title=$('#gwTitle')?.value?.trim()||'',description=$('#gwDescription')?.value||'',coverInput=$('#gwCover')?.value?.trim()||'',color=$('#gwColor')?.value||'#10251a',hours=Math.max(1,Math.min(720,Number($('#gwHours')?.value)||24));
  const prizes=[];for(let place=1;place<=3;place++){const coins=Math.max(0,Math.floor(Number($('#gw'+place+'Coins')?.value)||0)),days=Math.max(0,Math.floor(Number($('#gw'+place+'Days')?.value)||0));if(coins||days)prizes.push({place,coins,premium_days:days})}
  if(!title||!prizes.length)return toast('Укажи название и хотя бы один приз');
+ let cover=coverInput;const coverFile=$('#gwCoverFile')?.files?.[0];
+ if(coverFile){
+  if(!/^image\/(png|jpeg|webp|gif)$/.test(coverFile.type)||coverFile.size>5*1024*1024)return toast('Обложка должна быть PNG/JPG/WebP/GIF до 5 МБ');
+  const ext=(coverFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path=S.uid+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+  const {error:uploadError}=await sb.storage.from('werw-giveaway-covers').upload(path,coverFile,{cacheControl:'31536000',upsert:false,contentType:coverFile.type});
+  if(uploadError)return toast('Не удалось загрузить обложку: '+uploadError.message);
+  cover=sb.storage.from('werw-giveaway-covers').getPublicUrl(path).data.publicUrl;
+ }
  const endsAt=new Date(Date.now()+hours*3600000).toISOString();
  const {error}=await sb.rpc('werw_create_giveaway',{p_title:title,p_description:description,p_cover_url:cover,p_cover_color:color,p_ends_at:endsAt,p_prizes:prizes});
  if(error)return toast('Не удалось опубликовать: '+error.message);
