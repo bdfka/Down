@@ -101,3 +101,46 @@ input,textarea,select{border-radius:18px}
 <footer><span>© Werw Messenger</span><span>Общайся. Создавай. Будь на связи.</span></footer>
 </div>
 </body></html>
+/* Homepage: consistent white theme and repaired responsive header */
+:root{color-scheme:light;--bg:#f6f8fc;--panel:#fff;--muted:#667085;--line:#e6eaf1;--violet:#657ee8;--cyan:#5bb8ce}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(151,184,255,.18),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(201,176,255,.16),transparent 40%),#f6f8fc!important;color:#172033!important}
+.wrap{width:min(1160px,calc(100% - 44px));margin-inline:auto}
+header{height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 2px;background:transparent!important;border:0!important;border-bottom:1px solid #e6eaf1!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.brand{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;color:#172033!important;border-radius:0!important}
+.brand>span:last-child{font-size:21px;font-weight:850;letter-spacing:-.7px}
+.logo{width:39px;height:39px;flex:0 0 39px;border-radius:13px!important;background:none!important;box-shadow:none!important;padding:0;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.nav{display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,2.4vw,28px);color:#596579!important;white-space:nowrap}
+.nav a{color:inherit!important;text-decoration:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.nav a:hover{color:#263b70!important}
+.nav .pill{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border:1px solid #dce3f0!important;border-radius:999px!important;background:#fff!important;color:#263b70!important;box-shadow:0 4px 14px rgba(34,54,94,.06)}
+h1{color:#172033!important}
+h1 span{background:linear-gradient(100deg,#667eea,#7195d5 55%,#52b9c9)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+.lead{color:#667085!important}
+.eyebrow{color:#5266a4!important;background:#edf1ff!important;border:1px solid #dce4ff!important}
+.dot{background:#36b88b!important;box-shadow:0 0 12px #36b88b55!important}
+.primary{background:linear-gradient(115deg,#7187eb,#6278db)!important;color:#fff!important;box-shadow:0 10px 26px #7187eb35!important}
+.secondary{border:1px solid #dce3ef!important;background:#fff!important;color:#344054!important;box-shadow:0 5px 16px rgba(34,54,94,.06)}
+.secondary:hover{border-color:#9cace0!important}
+.note,.feature p,.why-card p{color:#748096!important}
+.mock{background:linear-gradient(155deg,#fff,#f4f6fb)!important;border:1px solid #e2e7f0!important;box-shadow:0 28px 75px rgba(42,57,91,.16)!important;color:#172033!important}
+.mocktop{border-bottom:1px solid #e8ecf3!important}
+.mockname{color:#172033!important}.online{color:#269b77!important}
+.bubble{background:#edf1f7!important;color:#344054!important}
+.bubble.mine{background:linear-gradient(130deg,#7488e8,#5c76d7)!important;color:#fff!important}
+.time{color:#8993a6!important}
+.typing{background:#edf1f7!important}.typing i{background:#8993a6!important}
+.floatcard{background:rgba(255,255,255,.94)!important;border:1px solid #e5e9f1!important;color:#667085!important;box-shadow:0 12px 32px rgba(42,57,91,.12)!important;backdrop-filter:blur(12px)}
+.floatcard strong{color:#263247!important}
+.features{border-top:1px solid #e6eaf1!important}
+.sectionhead h2,.why-head h2{color:#172033!important}
+.sectionhead p,.why-head p{color:#748096!important}
+.feature,.why-card{background:#fff!important;border:1px solid #e6eaf1!important;box-shadow:0 8px 26px rgba(42,57,91,.055)!important}
+.feature h3,.why-card b{color:#263247!important}
+.ico{background:#edf1ff!important;color:#6379d7!important}
+.why-mark{color:#6379d7!important}
+.download{background:linear-gradient(120deg,#fff,#f0f4ff)!important;border:1px solid #dfe6f5!important;box-shadow:0 12px 34px rgba(42,57,91,.07)}
+.download h2{color:#172033!important}.download p{color:#667085!important}
+footer{border-top:1px solid #e6eaf1!important;color:#7a8497!important}
+@media(max-width:800px){header{height:auto;min-height:70px;padding:12px 0;align-items:center}.nav{gap:12px}.nav a{font-size:12px}.nav .pill{padding:9px 11px}.hero{padding-top:48px}}
+@media(max-width:460px){.wrap{width:calc(100% - 30px)}header{gap:8px}.brand{gap:8px}.brand>span:last-child{font-size:19px}.logo{width:34px;height:34px;flex-basis:34px}.nav{gap:8px}.nav a{font-size:11px}.nav .pill{padding:8px 9px}.hero{padding-top:40px}}
