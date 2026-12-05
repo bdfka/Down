@@ -177,6 +177,7 @@ function startRealtimeSync(){
   }
   save();if(S.cur===c.id){if(payload.eventType==='INSERT'&&x.kind!=='file')rMsgs();else loadRemoteMessages(c)}rItems();if(me()?.admin)refreshAdminStats();
  })
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'profiles',select:['id']},()=>{if(me()?.admin)refreshAdminStats()})
  .on('postgres_changes',{event:'*',schema:'public',table:'profiles',filter:'id=eq.'+S.uid},payload=>{
   if(payload.new){const u=profileUser(payload.new);remoteProfiles[u.u]=u;DB.users[u.u]=Object.assign(DB.users[u.u]||{},u);if(u.u===S.ses){ap();if($('#md')?.classList.contains('show')&&S.st==='p')sm('p')}}
   if(me()?.admin)refreshAdminStats();
@@ -194,7 +195,7 @@ function startRealtimeSync(){
   if(await refreshWalletBalance()&&$('#md')?.classList.contains('show')&&S.st==='d')sm('d');
  })
  .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},()=>{if(me()?.admin){loadAdminInbox();refreshAdminStats()}})
- .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},()=>{if(me()?.admin)loadAdminInbox()})
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},()=>{if(me()?.admin)loadAdminInbox();else if(S.cur&&DB.chats[S.cur]&&isb(DB.chats[S.cur])&&other(DB.chats[S.cur]).u==='support')loadSupportThread(DB.chats[S.cur])})
  .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Down realtime:',status,error?.message||'')});
  presenceChannel=sb.channel('down-online-presence',{config:{presence:{key:S.uid}}})
  .on('presence',{event:'sync'},()=>{liveOnlineCount=Object.keys(presenceChannel.presenceState()||{}).length;renderLiveStats()})
