@@ -64,7 +64,7 @@ def main():
     base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     shell_path = base_dir / "desktop.html"
     window = webview.create_window(
-        "Down",
+        "Werw",
         str(shell_path),
         width=1440,
         height=900,
