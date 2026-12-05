@@ -615,7 +615,7 @@ function startRealtimeSync(){
   const c=DB.chats[x.conversation_id];if(!c)return;
   if(payload.eventType==='INSERT'){
    if(Number(chatPref(c.id).clearedAt||0)&&Date.parse(x.created_at)<=Number(chatPref(c.id).clearedAt||0))return;
-   if(!c.msgs.some(m=>m.id===x.id)){const who=Object.values(remoteProfiles).find(u=>u.uid===x.sender_id)?.u||(x.sender_id===S.uid?S.ses:c.remoteUser);c.msgs.push({id:x.id,f:who,t:x.body||'',k:x.kind==='system'&&/^(📞|📴|➕)/.test(x.body||'')?'call':x.kind==='giveaway'?'giveaway':x.kind==='sticker'?'s':x.kind==='file'?'f':'t',ts:Date.parse(x.created_at)||Date.now()});if(x.sender_id!==S.uid)notifyIncomingMessage(c,x,who)}
+   if(channelDiscussionContext?.groupId===c.id&&x.reply_to_id!==channelDiscussionContext.postId)return;if(!c.msgs.some(m=>m.id===x.id)){const who=Object.values(remoteProfiles).find(u=>u.uid===x.sender_id)?.u||(x.sender_id===S.uid?S.ses:c.remoteUser);c.msgs.push({id:x.id,f:who,t:x.body||'',k:x.kind==='system'&&/^(📞|📴|➕)/.test(x.body||'')?'call':x.kind==='giveaway'?'giveaway':x.kind==='sticker'?'s':x.kind==='file'?'f':'t',ts:Date.parse(x.created_at)||Date.now()});if(x.sender_id!==S.uid)notifyIncomingMessage(c,x,who)}
   }else if(payload.eventType==='DELETE'){c.msgs=c.msgs.filter(m=>m.id!==x.id)}
   else if(payload.eventType==='UPDATE'){
    if(x.deleted_at)c.msgs=c.msgs.filter(m=>m.id!==x.id);
