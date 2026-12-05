@@ -52,3 +52,23 @@ jobs:
           files: Down-Windows-WebView-Portable.zip
           make_latest: true
           fail_on_unmatched_files: true
+
+      - name: Publish Portable update manifest
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tag = 'portable-${{ github.run_number }}';
+            const path = 'portable/latest.json';
+            const downloadUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/download/' + tag + '/Down-Windows-WebView-Portable.zip';
+            const content = Buffer.from(JSON.stringify({ tag_name: tag, download_url: downloadUrl }, null, 2) + '\n').toString('base64');
+            let sha;
+            try {
+              const existing = await github.rest.repos.getContent({ ...context.repo, path, ref: 'main' });
+              sha = existing.data.sha;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            await github.rest.repos.createOrUpdateFileContents({
+              ...context.repo, path, message: 'Update Portable manifest to ' + tag, content, branch: 'main',
+              ...(sha ? { sha } : {})
+            });
