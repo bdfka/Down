@@ -439,6 +439,7 @@ function musicQuery(view,query){
 }
 function rMusic(query=''){
  const root=$('#items');if(!root)return;
+ if(query.trim()&&musicView==='charts')musicView='search';else if(!query.trim()&&musicView==='search')musicView='charts';
  const seq=++musicSearchSeq;clearTimeout(musicSearchTimer);
  const title=musicView==='charts'?'Чарты и топы':musicView==='authors'?'Авторы':musicView==='favorites'?'Любимая музыка':musicView==='genre'?'Подборка по жанру':musicView==='author'?'Музыка автора':'Поиск музыки';
  root.innerHTML='<div class="music-head"><div class="music-head-title">'+title+'</div><div class="music-views">'+[['charts','Чарты'],['authors','Авторы'],['favorites','Избранное']].map(([v,l])=>'<button data-a="musicView" data-v="'+v+'" class="'+(musicView===v?'on':'')+'">'+l+'</button>').join('')+'</div><div class="music-genres">'+musicGenres.map(([l,v])=>'<button data-a="musicGenre" data-v="'+esc(v)+'">'+l+'</button>').join('')+'</div></div><div class="music-player" id="musicPlayer"><div class="music-player-empty">♫ <span>Выбери трек — он появится здесь</span></div></div><div id="musicResults" class="music-results"><p class="hint" style="padding:14px">Загружаем музыку…</p></div>';
