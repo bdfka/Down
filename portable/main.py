@@ -85,11 +85,13 @@ class WindowApi:
         for entry in entries:
             title = re.search(r"<title[^>]*>(.*?)</title>", entry, flags=re.S)
             link = re.search(r'<link[^>]+href="([^"]+)"', entry)
-            if not title:
-                continue
-            tag = re.sub(r"<[^>]+>", "", title.group(1)).strip()
+            link_url = link.group(1) if link else ""
+            tag_match = re.search(r"/releases/tag/(portable-\d+)", link_url)
+            tag = tag_match.group(1) if tag_match else (
+                re.sub(r"<[^>]+>", "", title.group(1)).strip() if title else ""
+            )
             if tag.startswith("portable-") and tag[9:].isdigit():
-                releases.append((int(tag[9:]), tag, link.group(1) if link else ""))
+                releases.append((int(tag[9:]), tag, link_url))
         for _, tag, _ in sorted(releases, reverse=True):
             asset_url = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
             head = urllib.request.Request(asset_url, method="HEAD",
