@@ -1051,7 +1051,7 @@ async function manageCard(e){
  if(error||!data)return toast('Карточка не найдена');
  const item=data.store_items||{};
  selectedCard={id:id,qty:Number(data.quantity)||0,name:item.name||'Карточка',price:Number(item.price)||0,emoji:item.payload?.emoji||'🎁',rarityLevel:Number(data.rarity_level)||0,adminProgress:Number(data.admin_progress)||0};
- md('<div class="gift-heading"><span class="gift-kicker">CARD MANAGEMENT</span><h3>'+esc(selectedCard.name)+'</h3><p class="hint">'+esc(selectedCard.emoji)+' · В наличии: ×'+selectedCard.qty+'</p></div><button class="pri" data-a="cardListForm">Выставить на рынок</button><button class="pri inv" data-a="cardGiftForm">Подарить пользователю</button><button class="pri inv" data-a="cardMeltForm">Переплавить в Монеты</button><button class="pri inv" data-a="cards">Назад в коллекцию</button>');
+ md('<div class="gift-heading"><span class="gift-kicker">CARD MANAGEMENT</span><h3>'+esc(selectedCard.name)+'</h3><p class="hint">'+esc(selectedCard.emoji)+' · В наличии: ×'+selectedCard.qty+'</p><p class="hint">'+cardRarityLabel(selectedCard.rarityLevel)+' · '+cardEvolutionLine(selectedCard.rarityLevel,selectedCard.adminProgress)+'</p></div><button class="pri" data-a="cardListForm">Выставить на рынок</button><button class="pri inv" data-a="cardGiftForm">Подарить пользователю</button><button class="pri inv" data-a="cardMeltForm">Переплавить в Монеты</button><button class="pri inv" data-a="cards">Назад в коллекцию</button>');
 }
 function cardListForm(){
  if(!selectedCard)return;
