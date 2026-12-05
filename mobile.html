@@ -159,6 +159,34 @@ button:active{transform:scale(.97)}.pri:hover{filter:brightness(1.045);box-shado
 #werwUpdateNotice .update-copy{flex:1;min-width:0;font-size:13px}#werwUpdateNotice a{padding:9px 13px;border-radius:12px;background:#536fa9;color:white;text-decoration:none;font-weight:700;white-space:nowrap}#werwUpdateNotice button{font-size:19px;opacity:.55;padding:2px 5px}
 @media(prefers-reduced-motion:reduce){#bootSplash,.boot-content,.boot-wordmark,.boot-loader i,.auth,.auth .logo,button,.it,.card,.panel,.modal{animation:none!important;transition:none!important}}
 
+/* Music discovery, charts, author pages and mobile bottom navigation */
+.music-head{padding:10px 12px 4px}
+.music-head-title{font-size:20px;font-weight:750;margin:4px 2px 12px}
+.music-views,.music-genres{display:flex;gap:7px;overflow-x:auto;padding:2px 0 9px;scrollbar-width:none}
+.music-views button,.music-genres button{white-space:nowrap;border:1px solid var(--g2);border-radius:20px;padding:7px 12px;background:var(--g1);color:var(--fg);font-size:12px}
+.music-views button.on{background:var(--fg);color:var(--bg)}
+.music-row{gap:9px}
+.music-rank{width:26px;flex:none;text-align:center;font-size:16px;font-weight:750;color:var(--g3)}
+.music-row-actions{display:flex;align-items:center;gap:4px;flex:none}
+.music-mini{width:30px;height:34px;background:transparent;color:var(--g3);font-size:18px}
+.music-mini.active{color:#e34c70}
+.music-author-link{display:block;text-align:left;background:transparent;color:var(--g3);font-size:12px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-author{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:11px 12px;border-bottom:1px solid var(--g2);background:transparent;color:var(--fg)}
+.music-author-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--g1);font-size:20px}
+.music-author span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.music-author small{font-size:11px;color:var(--g3)}
+.music-author-arrow{font-size:22px;color:var(--g3)}
+.music-library-note{font-size:11px;color:var(--g3);padding:4px 14px}
+.music-bottom-nav{display:none}
+@media(max-width:760px){
+ #root{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ .music-bottom-nav{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;height:calc(58px + env(safe-area-inset-bottom));padding:4px 4px env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--g2)}
+ .music-bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:var(--g3);min-width:0}
+ .music-bottom-nav button.on{color:var(--fg)}
+ .music-bottom-nav button span{font-size:21px;line-height:24px}
+ .music-bottom-nav button small{font-size:10px}
+ #items{padding-bottom:12px}
+}
 /* Smooth swipe-dismiss panels and Telegram-like music library */
 .ov{touch-action:pan-y}
 .ov .card{transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
@@ -394,49 +422,99 @@ function hideBootSplash(){document.body.classList.add('app-ready')}
 function showWerwUpdateNotice(title,url,label,onUpdate){let n=document.getElementById('werwUpdateNotice');if(!n){n=document.createElement('div');n.id='werwUpdateNotice';document.body.appendChild(n)}n.innerHTML='<div class="update-copy"><b>'+title+'</b><div style="opacity:.78;margin-top:3px">Доступна новая версия Werw</div></div><a href="'+url+'">'+label+'</a><button type="button" class="update-dismiss">Скрыть</button>';n.querySelector('button').addEventListener('click',()=>n.remove());const a=n.querySelector('a');if(typeof onUpdate==='function'){a.href='#';a.removeAttribute('target');a.addEventListener('click',e=>{e.preventDefault();a.textContent='Обновляем…';a.setAttribute('aria-disabled','true');onUpdate()},{once:true})}return n}
 async function checkWerwAndroidUpdate(){try{const ua=navigator.userAgent||'';if(!/Android/i.test(ua))return;const r=await fetch('https://api.github.com/repos/bdfka/Down/releases/tags/android-latest',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return;const d=await r.json();const apk=(d.assets||[]).find(a=>a.name==='Down-Android.apk');if(!apk)return;const signature=d.tag_name+':'+(apk.updated_at||d.updated_at||d.published_at||'');const key='werw_android_release_seen';const seen=localStorage.getItem(key);if(!seen){localStorage.setItem(key,signature);return}if(seen!==signature){localStorage.setItem(key,signature);showWerwUpdateNotice('Обновление Werw для Android',apk.browser_download_url,'Скачать APK')}}catch(e){console.debug('Werw update check:',e.message)}}
 function registerWerwServiceWorker(){if(!('serviceWorker'in navigator))return;navigator.serviceWorker.register('/sw.js').then(reg=>{const offer=()=>{if(!reg.waiting||!navigator.serviceWorker.controller)return;showWerwUpdateNotice('Доступно новое обновление Werw','#','Обновить',()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});else location.reload()})};if(reg.waiting)offer();reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer()})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__werwReloading){window.__werwReloading=true;location.reload()}});window.addEventListener('focus',()=>reg.update().catch(()=>{}));setTimeout(()=>reg.update().catch(()=>{}),2500)}).catch(e=>console.warn('Werw service worker:',e.message))}
-function app(){ap();$('#root').className=S.cur?'open':'';$('#root').innerHTML=S.ses?`<div class="rail" id="rail"></div><div class="list"><div class="list-head"><div class="lh"><b>Werw</b><span>${me().admin?'<button data-a="adm" title="Админ-панель">🛡️</button>':''}<button data-a="cts">${ic('us')}</button><button data-a="nc">${ic('ed')}</button></span></div><div class="tp" id="tp"></div><div class="sr"><input id="q" placeholder="Поиск людей, каналов, сообщений и @username" value="${esc(S.q)}"></div></div><div id="items"></div></div><div class="main" id="main"></div>`:authH();hideBootSplash();if(S.ses){rRail();rItems();rChat()}}
+function app(){ap();$('#root').className=S.cur?'open':'';$('#root').innerHTML=S.ses?`<div class="rail" id="rail"></div><div class="list"><div class="list-head"><div class="lh"><b>Werw</b><span>${me().admin?'<button data-a="adm" title="Админ-панель">🛡️</button>':''}<button data-a="cts">${ic('us')}</button><button data-a="nc">${ic('ed')}</button></span></div><div class="tp" id="tp"></div><div class="sr"><input id="q" placeholder="Поиск людей, каналов, сообщений и @username" value="${esc(S.q)}"></div></div><div id="items"></div></div><div class="main" id="main"></div>`:authH();hideBootSplash();if(S.ses){rRail();rItems();rChat();musicBottomNav()}}
 function rRail(){const u=me();if(S.fold!=='all'&&!Object.prototype.hasOwnProperty.call(u.folders||{},S.fold))S.fold='all';const F=[['all','Все','ch'],...Object.keys(u.folders||{}).map(k=>[k,k,'fo'])];
 const folderLimit=u.prem?7:5,folderCount=Object.keys(u.folders).length;
-$('#rail').innerHTML=F.map(([k,l,i])=>`<button data-a="fold" data-v="${esc(k)}" class="${S.fold===k?'on':''}">${ic(i,22)}<span>${esc(l)}</span></button>`).join('')+(folderCount<folderLimit?`<button data-a="nf">${ic('pl',22)}<span>Папка</span></button>`:`<button disabled title="Лимит папок: ${folderLimit}" style="opacity:.45">${ic('fo',22)}<span>${folderCount}/${folderLimit}</span></button>`)+`<hr>${u.admin?'<button data-a="adm">🛡️<span>Админка</span></button>':''}<button data-a="donate" title="Поддержать проект">💜<span>Поддержать</span></button><button data-a="set">${ic('st',22)}<span>Настр.</span></button>`}
-let musicSearchSeq=0,musicSearchTimer=null,musicResultsById={};
+$('#rail').innerHTML=F.map(([k,l,i])=>`<button data-a="fold" data-v="${esc(k)}" class="${S.fold===k?'on':''}">${ic(i,22)}<span>${esc(l)}</span></button>`).join('')+(folderCount<folderLimit?`<button data-a="nf">${ic('pl',22)}<span>Папка</span></button>`:`<button disabled title="Лимит папок: ${folderLimit}" style="opacity:.45">${ic('fo',22)}<span>${folderCount}/${folderLimit}</span></button>`)+`<button data-a="musicOpen" title="Музыка">♫<span>Музыка</span></button><hr>${u.admin?'<button data-a="adm">🛡️<span>Админка</span></button>':''}<button data-a="donate" title="Поддержать проект">💜<span>Поддержать</span></button><button data-a="set">${ic('st',22)}<span>Настр.</span></button>`}
+let musicSearchSeq=0,musicSearchTimer=null,musicResultsById={},musicView='charts';
+const musicGenres=[['Поп','pop'],['Рок','rock'],['Электроника','electronic'],['Хип-хоп','hip hop'],['Джаз','jazz'],['Классика','classical'],['Lo-fi','lofi'],['Эмбиент','ambient']];
+function musicFavs(){const u=me();u.musicFavorites=Array.isArray(u.musicFavorites)?u.musicFavorites:[];return u.musicFavorites}
+function musicSetView(v){musicView=v;S.tab='music';S.q='';const q=$('#q');if(q)q.value='';rItems()}
+function musicQuery(view,query){
+ const clean=(query||'').trim().replace(/["\\]/g,' ').replace(/[^\p{L}\p{N} _-]/gu,' ').trim();
+ if(view==='search')return 'mediatype:audio'+(clean?' AND (title:"'+clean+'" OR creator:"'+clean+'" OR description:"'+clean+'")':'');
+ if(view==='genre')return 'mediatype:audio AND subject:"'+clean+'"';
+ if(view==='author')return 'mediatype:audio AND creator:"'+clean+'"';
+ return 'mediatype:audio';
+}
 function rMusic(query=''){
  const root=$('#items');if(!root)return;
- root.innerHTML='<div class="music-library-note">Internet Archive · поиск по трекам и авторам · воспроизведение записей с открытой лицензией</div><div class="music-player" id="musicPlayer"><div class="music-player-empty">♫ <span>Выбери трек из бесплатной музыкальной библиотеки</span></div></div><div id="musicResults" class="music-results"><p class="hint" style="padding:14px">Ищу музыку…</p></div>';
- const seq=++musicSearchSeq;
- clearTimeout(musicSearchTimer);
+ const title=musicView==='charts'?'Чарты и топы':musicView==='authors'?'Авторы':musicView==='favorites'?'Любимая музыка':musicView==='genre'?'Подборка по жанру':musicView==='author'?'Музыка автора':'Поиск музыки';
+ root.innerHTML='<div class="music-head"><div class="music-head-title">'+title+'</div><div class="music-views">'+[['charts','Чарты'],['authors','Авторы'],['favorites','Избранное']].map(([v,l])=>'<button data-a="musicView" data-v="'+v+'" class="'+(musicView===v?'on':'')+'">'+l+'</button>').join('')+'</div><div class="music-genres">'+musicGenres.map(([l,v])=>'<button data-a="musicGenre" data-v="'+esc(v)+'">'+l+'</button>').join('')+'</div></div><div class="music-player" id="musicPlayer"><div class="music-player-empty">♫ <span>Выбери трек — он появится здесь</span></div></div><div id="musicResults" class="music-results"><p class="hint" style="padding:14px">Загружаем музыку…</p></div>';
+ if(musicView==='favorites'){renderMusicFavorites();return}
+ const seq=++musicSearchSeq;clearTimeout(musicSearchTimer);
  musicSearchTimer=setTimeout(async()=>{
   try{
-   const clean=query.trim().replace(/["\\]/g,' ').replace(/[^\p{L}\p{N} _-]/gu,' ').trim();
-   const q='mediatype:audio'+(clean?' AND "'+clean+'"':'');
-   const params=new URLSearchParams();params.set('q',q);params.set('rows','24');params.set('page','1');params.set('output','json');
-   ['identifier','title','creator','date','year','downloads','licenseurl'].forEach(f=>params.append('fl[]',f));
+   const q=musicQuery(musicView,query);
+   const params=new URLSearchParams();params.set('q',q);params.set('rows',musicView==='authors'?'100':'60');params.set('page','1');params.set('output','json');
+   ['identifier','title','creator','description','date','year','downloads','licenseurl','subject'].forEach(f=>params.append('fl[]',f));
+   if(musicView==='charts')params.append('sort[]','downloads desc');
    const res=await fetch('https://archive.org/advancedsearch.php?'+params.toString(),{cache:'no-store'});
-   if(!res.ok)throw new Error('Поиск временно недоступен');
+   if(!res.ok)throw new Error('Поиск музыки временно недоступен');
    const data=await res.json();if(seq!==musicSearchSeq)return;
-   const docs=data?.response?.docs||[];musicResultsById={};docs.forEach(x=>musicResultsById[x.identifier]=x);
+   let docs=data?.response?.docs||[];
+   if(musicView==='authors'){
+    const authors=new Map();docs.forEach(x=>(Array.isArray(x.creator)?x.creator:[x.creator]).filter(Boolean).forEach(a=>{const key=String(a).trim();if(key&&!authors.has(key))authors.set(key,{name:key,count:1,track:x}) ;else if(key)authors.get(key).count++}));
+    const target=$('#musicResults');if(!target)return;
+    target.innerHTML=Array.from(authors.values()).sort((a,b)=>b.count-a.count).slice(0,60).map(a=>'<button class="music-author" data-a="musicAuthor" data-v="'+esc(a.name)+'"><span class="music-author-avatar">♫</span><span><b>'+esc(a.name)+'</b><small>'+a.count+' записей в подборке</small></span><span class="music-author-arrow">›</span></button>').join('')||'<p class="hint">Авторы не найдены</p>';return;
+   }
+   if(musicView==='charts')docs=docs.sort((a,b)=>(b.downloads||0)-(a.downloads||0));
+   musicResultsById={};docs.forEach(x=>musicResultsById[x.identifier]=x);
    const target=$('#musicResults');if(!target)return;
-   target.innerHTML=docs.map(x=>'<div class="music-row"><div class="music-art">♫</div><div class="music-meta"><b>'+esc(x.title||'Без названия')+'</b><span>'+esc(Array.isArray(x.creator)?x.creator.join(', '):(x.creator||'Автор не указан'))+'</span><small>'+esc(x.year||x.date||'')+' · Internet Archive</small></div><button class="music-play" data-a="musicPlay" data-v="'+esc(x.identifier)+'" aria-label="Слушать">▶</button></div>').join('')||'<p class="hint" style="padding:14px">Ничего не найдено. Попробуй другое название или автора.</p>';
+   target.innerHTML=docs.map((x,i)=>musicTrackRow(x,i,musicView==='charts')).join('')||'<p class="hint" style="padding:14px">Ничего не найдено. Попробуй другое название или автора.</p>';
   }catch(err){if(seq!==musicSearchSeq)return;const target=$('#musicResults');if(target)target.innerHTML='<p class="hint" style="padding:14px">'+esc(err.message||'Не удалось загрузить музыку')+'</p>'}
- },query.trim()?350:0);
+ },query.trim()?280:0);
+}
+function musicTrackRow(x,i,rank){
+ const fav=musicFavs().some(f=>f.id===x.identifier);
+ const author=Array.isArray(x.creator)?x.creator.join(', '):(x.creator||'Автор не указан');
+ const desc=(x.description||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+ return '<div class="music-row">'+(rank?'<span class="music-rank">'+(i+1)+'</span>':'<div class="music-art">♫</div>')+'<div class="music-meta"><b>'+esc(x.title||'Без названия')+'</b><button class="music-author-link" data-a="musicAuthor" data-v="'+esc(Array.isArray(x.creator)?x.creator[0]||'':x.creator||'')+'">'+esc(author)+'</button><small>'+esc(x.year||x.date||'')+(x.downloads?' · '+Number(x.downloads).toLocaleString('ru')+' прослушиваний/загрузок':'')+'</small>'+(desc?'<small>'+esc(desc.slice(0,130))+'</small>':'')+'</div><div class="music-row-actions"><button class="music-mini '+(fav?'active':'')+'" data-a="musicFav" data-v="'+esc(x.identifier)+'" title="В избранное">'+(fav?'♥':'♡')+'</button><button class="music-mini" data-a="musicInfo" data-v="'+esc(x.identifier)+'" title="Подробнее">ⓘ</button><button class="music-play" data-a="musicPlay" data-v="'+esc(x.identifier)+'" aria-label="Слушать">▶</button></div></div>';
+}
+function renderMusicFavorites(){
+ const target=$('#musicResults');if(!target)return;
+ const favs=musicFavs();musicResultsById={};favs.forEach(x=>musicResultsById[x.id]=x);
+ target.innerHTML=favs.map((x,i)=>musicTrackRow({identifier:x.id,title:x.title,creator:x.creator,description:x.description,year:x.year,downloads:x.downloads},i,false)).join('')||'<p class="hint" style="padding:14px">Здесь будут треки, которые ты добавишь в любимую музыку</p>';
+}
+function toggleMusicFavorite(id){
+ const item=musicResultsById[id];if(!item)return;
+ const list=musicFavs(),idx=list.findIndex(x=>x.id===id);
+ if(idx>=0)list.splice(idx,1);else list.unshift({id,title:item.title||'Без названия',creator:Array.isArray(item.creator)?item.creator.join(', '):(item.creator||'Автор не указан'),description:item.description||'',year:item.year||item.date||'',downloads:item.downloads||0});
+ save();if(musicView==='favorites')renderMusicFavorites();else rMusic(S.q);
+ toast(idx>=0?'Убрано из любимой музыки':'Добавлено в любимую музыку');
+}
+async function showMusicInfo(id){
+ const item=musicResultsById[id];if(!item)return;
+ md('<h3>'+esc(item.title||'Без названия')+'</h3><p class="hint">'+esc(Array.isArray(item.creator)?item.creator.join(', '):(item.creator||'Автор не указан'))+'</p><p>Загружаю описание и сведения…</p>');
+ try{
+  const res=await fetch('https://archive.org/metadata/'+encodeURIComponent(id),{cache:'no-store'});if(!res.ok)throw new Error('Не удалось загрузить описание');
+  const data=await res.json(),m=data.metadata||{},license=m.licenseurl||m.license_url||m.license||m.rights||'Не указана';
+  const desc=Array.isArray(m.description)?m.description.join(' '):(m.description||item.description||'Описание не добавлено автором.');
+  md('<h3>'+esc(m.title||item.title||'Без названия')+'</h3><p class="hint">'+esc(Array.isArray(m.creator)?m.creator.join(', '):(m.creator||item.creator||'Автор не указан'))+'</p><p>'+esc(String(desc).replace(/<[^>]*>/g,' ').slice(0,1600))+'</p><p class="hint">Год: '+esc(m.year||m.date||item.year||'не указан')+' · Лицензия: '+esc(String(license))+'</p><a href="https://archive.org/details/'+encodeURIComponent(id)+'" target="_blank" rel="noopener">Открыть источник и полные сведения ↗</a>');
+ }catch(err){md('<h3>'+esc(item.title||'Трек')+'</h3><p>'+esc(err.message)+'</p>')}
 }
 async function playFreeMusic(id){
- const item=musicResultsById[id];if(!item)return;
+ const item=musicResultsById[id]||musicFavs().find(x=>x.id===id);if(!item)return;
  const player=$('#musicPlayer');if(!player)return;
  player.innerHTML='<div class="music-player-empty">Загружаю запись и проверяю лицензию…</div>';
  try{
   const res=await fetch('https://archive.org/metadata/'+encodeURIComponent(id),{cache:'no-store'});if(!res.ok)throw new Error('Не удалось получить запись');
   const data=await res.json(),meta=data.metadata||{},license=String(meta.licenseurl||meta.license_url||meta.license||meta.rights||'');
-  const openLicense=/creativecommons\.org\/(licenses|publicdomain)|creativecommons|public domain|CC0/i.test(license);
-  if(!openLicense){player.innerHTML='<div class="music-player-empty">Для этой записи не указана подтверждённая открытая лицензия. Выбери другой трек.</div>';return}
+  if(!/creativecommons\.org\/(licenses|publicdomain)|creativecommons|public domain|CC0/i.test(license)){player.innerHTML='<div class="music-player-empty">Для этой записи не указана подтверждённая открытая лицензия. Выбери другой трек.</div>';return}
   const files=(data.files||[]).filter(f=>!f.private&&/\.mp3$/i.test(f.name||''));
   const file=files.find(f=>/VBR MP3/i.test(f.format||''))||files.find(f=>/MP3/i.test(f.format||''))||files[0];
   if(!file){player.innerHTML='<div class="music-player-empty">У этой записи нет доступного MP3-файла.</div>';return}
   const audioUrl='https://archive.org/download/'+encodeURIComponent(id)+'/'+file.name.split('/').map(encodeURIComponent).join('/');
-  player.innerHTML='<div class="music-now"><div class="music-now-title">♫ '+esc(item.title||meta.title||'Трек')+'</div><div class="music-now-author">'+esc(Array.isArray(item.creator)?item.creator.join(', '):(item.creator||meta.creator||'Автор не указан'))+' · открытая лицензия</div><audio id="freeMusicAudio" controls preload="none" src="'+audioUrl+'"></audio><a href="https://archive.org/details/'+encodeURIComponent(id)+'" target="_blank" rel="noopener">Страница и условия лицензии на Archive.org ↗</a></div>';
+  player.innerHTML='<div class="music-now"><div class="music-now-title">♫ '+esc(item.title||meta.title||'Трек')+'</div><div class="music-now-author">'+esc(Array.isArray(item.creator)?item.creator.join(', '):(item.creator||meta.creator||'Автор не указан'))+'</div><audio id="freeMusicAudio" controls preload="none" src="'+audioUrl+'"></audio><a href="https://archive.org/details/'+encodeURIComponent(id)+'" target="_blank" rel="noopener">Источник · условия лицензии ↗</a></div>';
   const audio=$('#freeMusicAudio');if(audio)audio.play().catch(()=>{});
  }catch(err){player.innerHTML='<div class="music-player-empty">'+esc(err.message||'Не удалось открыть трек')+'</div>'}
 }
-function rItems(){const u=me(),f=S.fold;$('#tp').innerHTML=[['chats','Чаты'],['contacts','Контакты'],['calls','Звонки'],['music','Музыка']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('');const qField=$('#q');if(qField)qField.placeholder=S.tab==='music'?'Поиск треков и авторов':'Поиск людей, каналов, сообщений и @username';
+function musicBottomNav(){
+ const root=$('#root');if(!root||!S.ses)return;
+ let nav=$('#musicBottomNav');if(!nav){nav=document.createElement('nav');nav.id='musicBottomNav';nav.className='music-bottom-nav';root.appendChild(nav)}
+ nav.innerHTML=[['chats','☷','Чаты'],['contacts','♙','Контакты'],['calls','◷','Звонки'],['music','♫','Музыка'],['profile','●','Профиль']].map(([v,ico,label])=>'<button data-a="bottomTab" data-v="'+v+'" class="'+((v==='music'&&S.tab==='music')||(v==='profile'&&false)||(v==='chats'&&S.tab==='chats')?'on':'')+'"><span>'+ico+'</span><small>'+label+'</small></button>').join('');
+}
+function rItems(){const u=me(),f=S.fold;$('#tp').innerHTML=[['chats','Чаты'],['contacts','Контакты'],['calls','Звонки']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('');const qField=$('#q');if(qField)qField.placeholder=S.tab==='music'?'Поиск треков, альбомов и авторов':'Поиск людей, каналов, сообщений и @username';
 if(S.tab==='music')return rMusic(S.q);if(S.q.trim())return gs();
 if(S.tab==='contacts'){const local=u.contacts.map(k=>U(k)).filter(x=>x&&!x.bot);$('#items').innerHTML=local.map(x=>`<div class="it" data-a="dmo" data-v="${x.u.toLowerCase()}">${av(ue(x),x.sh)}<div><div>${un(x)}</div><p>@${x.u}</p></div></div>`).join('')||'<p class="hint" style="padding:14px">Контактов нет. Найди людей через поиск</p>';if(S.uid)loadRemoteContacts();return}
 if(S.tab==='calls')return $('#items').innerHTML=(u.calls||[]).slice().reverse().map(x=>{const c=DB.chats[x.c];if(!c)return'';const i=ci(c);return`<div class="it" data-a="open" data-v="${c.id}">${av(i.e,i.sh)}<div><div>${i.n}</div><p>${x.v?'Видео':'Аудио'} · ${new Date(x.ts).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${x.d} с</p></div></div>`}).join('')||'<p class="hint" style="padding:14px">Звонков пока нет</p>';
@@ -757,7 +835,7 @@ async function pasteExternalText(){let text=pendingExternalShare;try{if(!text&&n
 function openContextMenu(e){const target=e.target.closest('.it[data-a="open"],.m[data-mi],button[data-a],.hd[data-a]');if(!target)return;e.preventDefault();const old=$('#ctxmenu');if(old)old.remove();contextTargetEl=target;const row=target.closest('.it[data-a="open"]');contextChatId=target.matches('.it[data-a="open"]')?target.dataset.v:(row?.dataset.v||null);const msg=target.matches('.m[data-mi]')?target:target.closest('.m[data-mi]');contextMessageIndex=msg?Number(msg.dataset.mi):null;let items='';if(contextChatId&&DB.chats[contextChatId])items=`<button data-a="ctxOpenChat">Открыть чат</button><button data-a="ctxToggleBlock">${chatPref(contextChatId).blocked?'Разблокировать':'Заблокировать'} чат</button><button data-a="ctxClearChat">Очистить историю</button>`;else if(contextMessageIndex!==null)items='<button data-a="ctxCopyMessage">Копировать сообщение</button>';else items='<button data-a="ctxActivate">Нажать</button>';const menu=document.createElement('div');menu.id='ctxmenu';menu.innerHTML=items;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-215))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-170))+'px';document.body.appendChild(menu)}
 const ACT={
 ctxOpenChat(){const menu=$('#ctxmenu');if(menu)menu.remove();const id=contextChatId;if(!id)return;S.cur=id;S.q='';app();const c=DB.chats[id];if(c?.online){loadRemoteMessages(c);subscribeRemoteMessages(c)}},ctxToggleBlock(){const menu=$('#ctxmenu');if(menu)menu.remove();if(contextChatId)toggleChatBlockById(contextChatId)},ctxClearChat(){const menu=$('#ctxmenu');if(menu)menu.remove();if(contextChatId)clearChatHistoryById(contextChatId)},ctxCopyMessage(){const menu=$('#ctxmenu');if(menu)menu.remove();const c=DB.chats[S.cur],m=c?.msgs?.[contextMessageIndex];if(!m)return;const copy=String(m.t||'');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(copy).then(()=>toast('Сообщение скопировано')).catch(()=>toast('Не удалось скопировать'));else prompt('Скопируй сообщение:',copy)},ctxActivate(){const target=contextTargetEl;const menu=$('#ctxmenu');if(menu)menu.remove();if(target)target.click()},chatActions(){showChatMenu()},toggleCurrentChatMute(){const id=S.cur;if(!id)return;const p=chatPref(id);p.muted=!p.muted;save();ACT.close();toast(p.muted?'Уведомления этого чата отключены':'Уведомления этого чата включены')},toggleGlobalNotifications(){const u=me();if(!u)return;u.notificationsEnabled=u.notificationsEnabled===false;save();sm('c');toast(u.notificationsEnabled?'Уведомления включены':'Уведомления отключены во всех чатах')},toggleCurrentChatBlock(){const id=S.cur;toggleChatBlockById(id);ACT.close()},unblockCurrentChat(){const id=S.cur;if(id){chatPref(id).blocked=false;save();rChat();rItems()}},clearCurrentChatHistory(){const id=S.cur;ACT.close();if(id)clearChatHistoryById(id)},pasteExternalText(){pasteExternalText()},
-close(){if(qrLoginState)cancelQrLogin();if(pendingQrRequest)rejectPendingQr();if(adminStatsTimer){clearInterval(adminStatsTimer);adminStatsTimer=null}$('#md').className='ov'},manageCard(e){manageCard(e)},cardListForm(){cardListForm()},createCardListing(){createCardListing()},cardGiftForm(){cardGiftForm()},sendCardGift(){sendCardGift()},cardMeltForm(){cardMeltForm()},meltCard(){meltCard()},marketplace(){marketplace()},buyCardListing(e){buyCardListing(e)},cancelCardListing(e){cancelCardListing(e)},donate(){window.open('https://www.donationalerts.com/r/bdfka','_blank','noopener,noreferrer')},pickFile(){const f=$('#fileInput');if(f)f.click()},tab(e){S.tab=e.dataset.v;S.q='';$('#q').value='';rItems()},musicPlay(e){playFreeMusic(e.dataset.v)},join(e){const c=DB.chats[e.dataset.v];if(!c.m.includes(S.ses))c.m.push(S.ses);S.q='';S.cur=c.id;save();app()},async aic(e){const u=me();u.e='i:'+e.dataset.v;if(S.uid){const {error}=await sb.from('profiles').update({avatar_emoji:u.e}).eq('id',S.uid);if(error)return toast('Аватар не сохранён: '+error.message)}save();sm('p');rItems()},at(e){S.at=+e.dataset.v;app()},
+close(){if(qrLoginState)cancelQrLogin();if(pendingQrRequest)rejectPendingQr();if(adminStatsTimer){clearInterval(adminStatsTimer);adminStatsTimer=null}$('#md').className='ov'},manageCard(e){manageCard(e)},cardListForm(){cardListForm()},createCardListing(){createCardListing()},cardGiftForm(){cardGiftForm()},sendCardGift(){sendCardGift()},cardMeltForm(){cardMeltForm()},meltCard(){meltCard()},marketplace(){marketplace()},buyCardListing(e){buyCardListing(e)},cancelCardListing(e){cancelCardListing(e)},donate(){window.open('https://www.donationalerts.com/r/bdfka','_blank','noopener,noreferrer')},pickFile(){const f=$('#fileInput');if(f)f.click()},tab(e){S.tab=e.dataset.v;S.q='';$('#q').value='';rItems()},musicPlay(e){playFreeMusic(e.dataset.v)},musicFav(e){toggleMusicFavorite(e.dataset.v)},musicInfo(e){showMusicInfo(e.dataset.v)},musicView(e){musicSetView(e.dataset.v)},musicGenre(e){musicView='genre';S.tab='music';S.q=e.dataset.v;rItems()},musicAuthor(e){musicView='author';S.tab='music';S.q=e.dataset.v;const q=$('#q');if(q)q.value=e.dataset.v;rItems()},musicOpen(){musicSetView('charts')},bottomTab(e){const v=e.dataset.v;if(v==='profile'){publicProfile({dataset:{v:S.ses}});return}S.tab=v;S.q='';const q=$('#q');if(q)q.value='';if(v==='music')musicView='charts';rItems();musicBottomNav()},join(e){const c=DB.chats[e.dataset.v];if(!c.m.includes(S.ses))c.m.push(S.ses);S.q='';S.cur=c.id;save();app()},async aic(e){const u=me();u.e='i:'+e.dataset.v;if(S.uid){const {error}=await sb.from('profiles').update({avatar_emoji:u.e}).eq('id',S.uid);if(error)return toast('Аватар не сохранён: '+error.message)}save();sm('p');rItems()},at(e){S.at=+e.dataset.v;app()},
 qrLogin(){startQrLogin()},qrCancel(){cancelQrLogin()},qrApprove(){approvePendingQr()},qrReject(){rejectPendingQr()},
 async login(){const email=$('#re').value.trim(),password=$('#rp').value;if(!email||!password)return err('Введите email и пароль');const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)return err(error.message);await activateOnline(data.session)},
 async reg(){const k=$('#ru').value.trim().replace('@','').toLowerCase(),n=$('#rn').value.trim(),email=$('#re').value.trim(),password=$('#rp').value;if(!n)return err('Введите имя');if(!/^[a-z0-9_]{3,20}$/.test(k))return err('Юзернейм: 3–20 символов a-z, 0-9, _');if(!email)return err('Введите email для подтверждения аккаунта');if(password.length<6)return err('Пароль от 6 символов');const {data,error}=await sb.auth.signUp({email,password,options:{data:{username:k,display_name:n}}});if(error)return err(error.message);if(data.session)await activateOnline(data.session);else err('Проверьте почту и подтвердите регистрацию, затем войдите')},
