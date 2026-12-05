@@ -1037,20 +1037,7 @@ if(S.ses)ensureSystemBots();app();
 setInterval(pollCurrentRemoteChat,1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollCurrentRemoteChat()});window.addEventListener('focus',pollCurrentRemoteChat);
 registerWerwServiceWorker();checkWerwAndroidUpdate();
 
-/* Swipe right in a conversation to return to the chat list */
-(()=>{
- let sx=0,sy=0,tracking=false;
- document.addEventListener('touchstart',e=>{
-  if(!$('#root')?.classList.contains('open')||!e.touches?.length)return;
-  sx=e.touches[0].clientX;sy=e.touches[0].clientY;tracking=sx<48;
- },{passive:true});
- document.addEventListener('touchend',e=>{
-  if(!tracking||!e.changedTouches?.length)return;
-  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
-  if(dx>85&&Math.abs(dy)<75&&$('#root')?.classList.contains('open')){const b=$('.bk');if(b)b.click()}
-  tracking=false;
- },{passive:true});
-})();
+/* Conversation swipe is handled by the interactive drag controller above. */
 
 // Keep the Render web service warm while this page is open: one lightweight request every 3 minutes.
 setInterval(()=>{fetch('/',{method:'HEAD',cache:'no-store',credentials:'same-origin'}).catch(()=>{})},180000);
