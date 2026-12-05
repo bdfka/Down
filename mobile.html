@@ -620,16 +620,6 @@ async function playFreeMusic(id){
  player.innerHTML='<div class="music-player-empty">Подключаю поток Audius…</div>';
  try{
   const audioUrl='https://api.audius.co/v1/tracks/'+encodeURIComponent(id)+'/stream?app_name=Werw';
-  player.innerHTML='<div class="music-now"><div class="music-now-title">♫ '+esc(item.title||'Трек')+'</div><div class="music-now-author">'+esc(item.creator||'Автор не указан')+'</div><audio id="freeMusicAudio" controls preload="none" src="'+audioUrl+'"></audio><a href="'+esc(item.permalink||'https://audius.co')+'" target="_blank" rel="noopener">Источник · Audius ↗</a></div>';
-  const audio=$('#freeMusicAudio');if(audio)audio.play().catch(()=>{});
- }catch(err){player.innerHTML='<div class="music-player-empty">'+esc(err.message||'Не удалось открыть трек')+'</div>'}
-}
-async function playFreeMusic(id){
- const item=musicResultsById[id]||musicFavs().find(x=>x.id===id);if(!item)return;
- const player=$('#musicPlayer');if(!player)return;
- player.innerHTML='<div class="music-player-empty">Подключаю поток Audius…</div>';
- try{
-  const audioUrl='https://api.audius.co/v1/tracks/'+encodeURIComponent(id)+'/stream?app_name=Werw';
   player.innerHTML='<div class="music-now"><div class="music-now-title">'+(item.artwork?'<img class="music-now-art" src="'+esc(item.artwork)+'" alt="">':'')+esc(item.title||'Трек')+'</div><div class="music-now-author">'+esc(item.creator||'Автор не указан')+'</div><audio id="freeMusicAudio" controls preload="none" src="'+audioUrl+'"></audio><a href="'+esc(item.permalink||'https://audius.co')+'" target="_blank" rel="noopener">Источник · Audius ↗</a></div>';
   const audio=$('#freeMusicAudio');if(audio)audio.play().catch(()=>{});
   if(audio)audio.addEventListener('error',()=>{const p=$('#musicPlayer');if(p)p.insertAdjacentHTML('beforeend','<p class="hint">Поток недоступен. Попробуй другой трек.</p>')},{once:true});
