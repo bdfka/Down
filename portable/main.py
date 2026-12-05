@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 import webview
 
 
-RELEASES_API = "https://api.github.com/repos/bdfka/Down/releases?per_page=50"
+RELEASES_API = "https://api.github.com/repos/bdfka/Down/releases?per_page=15"
 ARCHIVE_NAME = "Down-Windows-WebView-Portable.zip"
 MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
 
@@ -77,7 +77,7 @@ class WindowApi:
             RELEASES_API,
             headers={"Accept": "application/vnd.github+json", "User-Agent": "Werw-Portable-Updater"},
         )
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=10) as response:
             releases = json.loads(response.read().decode("utf-8"))
         portable = [r for r in releases if isinstance(r.get("tag_name"), str)
                     and r["tag_name"].startswith("portable-")
