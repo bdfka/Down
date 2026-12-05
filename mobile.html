@@ -295,7 +295,7 @@ m.innerHTML=`<div class="ch"><button class="bk" data-a="bk">${ic('bk')}</button>
 function rEp(){const e=$('#ep');if(!e)return;const p=S.ep;e.innerHTML=`<div class="et">${['Эмодзи','Кастом','Стикеры'].map((t,i)=>`<button data-a="et" data-v="${i}" class="${p===i?'on':''}">${t}</button>`).join('')}</div><div class="eg">${p===0?EM.map(x=>`<button data-a="pe" data-v="${x}">${x}</button>`).join(''):p===1?Object.keys(CE).map(k=>`<button class="ce" data-a="pc" data-v="${k}">${CE[k]}</button>`).join('')+(me().prem?'':'<p class="hint">Кастом эмодзи — с подпиской Werw+</p>'):ST.map(s=>`<button class="stb" data-a="ps" data-v="${s.join('|')}">${s[0]}<small>${s[1]}</small></button>`).join('')+(p===2?'<button data-a="stickerManager" style="border:1px solid var(--g2);border-radius:10px;padding:8px">＋ Мои стикеры</button>':'')}</div>`;if(p===2)loadStickerPicker()}
 function ins(t){const a=$('#in');if(a){a.setRangeText(t,a.selectionStart,a.selectionEnd,'end');a.focus()}}
 async function bot(k,t,c){const u=me();t=t.trim();let r;const b=U(k);
-if(k==='botfather'){
+if(k==='botfather'&&!b?.systemManaged){
 const st=u.bf;
 if(t==='/cancel'){u.bf=null;save();r='Действие отменено.'}
 else if(t.startsWith('/addusername ')){
