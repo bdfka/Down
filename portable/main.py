@@ -190,9 +190,18 @@ class WindowApi:
 
             # Refuse to install an archive whose embedded UI build stamp does not
             # match the release selected by the updater.
+            # Verify a dedicated build marker; PyInstaller may place data under _internal.
+            staged_version = app_root / "portable-version.txt"
+            if not staged_version.is_file():
+                staged_version = app_root / "_internal" / "portable-version.txt"
+            embedded_version = staged_version.read_text(encoding="utf-8-sig").strip() if staged_version.is_file() else ""
+            if embedded_version != version:
+                raise ValueError("Версия архива (" + (embedded_version or "не определена") + ") не совпадает с выпуском " + version + ". Файлы не заменены.")
             staged_shell = app_root / "desktop.html"
-            if not staged_shell.is_file() or version not in staged_shell.read_text(encoding="utf-8"):
-                raise ValueError(f"Версия архива не совпадает с выпуском {version}. Файлы не заменены.")
+            if not staged_shell.is_file():
+                staged_shell = app_root / "_internal" / "desktop.html"
+            if not staged_shell.is_file():
+                raise ValueError("В архиве не найден desktop.html. Файлы не заменены.")
 
             # Copy the real application root, not an outer wrapper directory.
             normalized_stage = work_dir / "ready"
