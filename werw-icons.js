@@ -41,5 +41,6 @@ bell:'<path d="M18 9a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
 giftbox:'<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7H8a2 2 0 110-4c3 0 4 4 4 4Zm0 0h4a2 2 0 100-4c-3 0-4 4-4 4Z"/>'
 };
 function svg(name,size){const body=P[name]||P.star;const n=Math.max(12,Math.min(64,Number(size)||20));return '<svg class="werw-icon" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+body+'</svg>'}
+const style=document.createElement('style');style.textContent='.werw-icon{display:inline-block;vertical-align:-.2em;flex:none}';document.head.appendChild(style);
 window.WerwIcons=Object.freeze({svg,has:name=>Object.prototype.hasOwnProperty.call(P,name)});
 })();
