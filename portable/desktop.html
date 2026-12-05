@@ -8,6 +8,8 @@
 #caption{color:#7f8ba3;font-size:11px;margin-left:4px;white-space:nowrap}#dragspace{height:100%;flex:1;cursor:default}
 .winbtn{width:38px;height:29px;border:0;border-radius:7px;background:transparent;color:#aeb8ca;display:grid;place-items:center;font-size:15px;cursor:pointer}
 .winbtn:hover{background:#ffffff16;color:white}.winbtn.close:hover{background:#e5484d;color:white}#content{flex:1;min-height:0;background:#090b12}iframe{width:100%;height:100%;border:0;display:block;background:#090b12}
+/* Portable release update prompt */
+#portableUpdate{position:absolute;z-index:20;right:18px;bottom:18px;max-width:min(420px,calc(100% - 36px));display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid rgba(255,255,255,.82);border-radius:18px;background:rgba(255,255,255,.9);color:#182235;box-shadow:0 14px 42px rgba(35,52,87,.2);backdrop-filter:blur(24px)}#portableUpdate.show{display:flex}#portableUpdate .copy{flex:1;font-size:12px}#portableUpdate a{background:#536fa9;color:white;padding:9px 12px;text-decoration:none;font-weight:700;white-space:nowrap}
 /* Liquid Glass light surface */
 :root{color-scheme:light;--bg:#f3f6fc;--panel:rgba(255,255,255,.62);--muted:#758198;--line:rgba(255,255,255,.82);--violet:#7189c7;--cyan:#76c6dc}
 body{background:radial-gradient(ellipse at 12% 0%,rgba(151,184,255,.28),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(201,176,255,.22),transparent 40%),#f3f6fc;color:#182235}
@@ -24,7 +26,7 @@ input,textarea,select{border-radius:18px}
 <button class="winbtn close" id="closeBtn" title="Закрыть" aria-label="Закрыть" type="button">×</button></header>
 <main id="content"><iframe id="messengerFrame" src="https://down-messenger.onrender.com/messenger.html" allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; autoplay"></iframe></main></div>
 <script>
-const apiReady=new Promise(resolve=>{
+const WERW_PORTABLE_BUILD='__WERW_PORTABLE_BUILD__';\nasync function checkPortableUpdate(){try{if(WERW_PORTABLE_BUILD.startsWith('__'))return;const response=await fetch('https://api.github.com/repos/bdfka/Down/releases?per_page=30',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!response.ok)return;const releases=await response.json();const latest=releases.filter(r=>/^portable-\\d+$/.test(r.tag_name)).sort((a,b)=>Number(b.tag_name.split('-')[1])-Number(a.tag_name.split('-')[1]))[0];if(!latest||latest.tag_name===WERW_PORTABLE_BUILD)return;const asset=(latest.assets||[]).find(a=>a.name==='Down-Windows-WebView-Portable.zip');if(!asset)return;document.getElementById('portableUpdateLink').href=asset.browser_download_url;document.getElementById('portableUpdateText').textContent='Версия '+latest.tag_name+'. Закрой Werw, распакуй архив поверх старой папки и запусти Werw.exe';document.getElementById('portableUpdate').classList.add('show')}catch(error){console.debug('Portable update check:',error.message)}}\ncheckPortableUpdate();\nconst apiReady=new Promise(resolve=>{
  if(window.pywebview?.api){resolve(window.pywebview.api);return}
  window.addEventListener('pywebviewready',()=>resolve(window.pywebview.api),{once:true});
 });
