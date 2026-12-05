@@ -255,6 +255,35 @@ body::before{display:none!important;animation:none!important;}
 .m.me{background:var(--fg)!important;color:var(--bg)!important;}
 input,textarea,select{background:var(--g1)!important;border-color:var(--g2)!important;}
 button,.it,.card,.panel,.modal,.m{animation:none!important;transition:none!important;}
+/* Clean navigation buttons and artist rows */
+.rail button,.music-bottom-nav button,.topbar button,.bottom-nav button,.nav button,.tabs button,.ab button{border:0!important;outline:0!important;box-shadow:none!important}
+.music-author{border:0!important;outline:0!important;box-shadow:none!important}
+/* TikTok-style immersive Shorts feed */
+.shorts-mode .list{padding:0!important;background:#050505!important}
+.shorts-mode #items{padding:0!important;scroll-snap-type:y mandatory;background:#050505;color:#fff}
+.shorts-mode .shorts-head{position:sticky;top:0;z-index:8;max-width:none;margin:0;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;background:linear-gradient(180deg,rgba(0,0,0,.68),transparent);color:#fff}
+.shorts-mode .shorts-head b,.shorts-mode .shorts-head small{color:#fff}
+.shorts-mode .short-back{color:rgba(255,255,255,.82)}
+.shorts-mode .shorts-head-actions button{border:0!important;background:rgba(255,255,255,.16);color:#fff;border-radius:20px}
+.shorts-mode .shorts-head-actions button.on{background:#fff;color:#111}
+.shorts-mode .short-card{position:relative;width:100%;height:calc(100dvh - env(safe-area-inset-bottom));min-height:0;margin:0;padding:0;display:block;overflow:hidden;background:#050505;scroll-snap-align:start}
+.shorts-mode .short-video-wrap{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;background:#050505}
+.shorts-mode .short-video-wrap video{width:100%;height:100%;object-fit:cover}
+.shorts-mode .short-info{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:70px 82px calc(28px + env(safe-area-inset-bottom)) 16px;gap:8px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.76));pointer-events:none}
+.shorts-mode .short-info button{pointer-events:auto}
+.shorts-mode .short-author{gap:10px}
+.shorts-mode .short-author button:first-child,.shorts-mode .short-title{color:#fff;font-weight:750}
+.shorts-mode .short-follow{border:1px solid rgba(255,255,255,.8);border-radius:7px;background:#ff3158;color:#fff;padding:6px 10px}
+.shorts-mode .short-follow.on{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.45)}
+.shorts-mode .short-info p{color:rgba(255,255,255,.94);font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.shorts-mode .short-actions{position:absolute;z-index:4;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:17px;flex-wrap:nowrap}
+.shorts-mode .short-actions button{width:48px;height:48px;padding:0;border:0!important;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.shorts-mode .short-actions button.on{background:rgba(255,49,88,.92);color:#fff}
+.shorts-mode .short-actions small{font-size:10px;line-height:13px;color:#fff}
+.shorts-mode .short-date{display:none}
+.shorts-mode .shorts-empty,.shorts-mode .shorts-loading{color:#fff}
+.shorts-mode .shorts-empty b{color:#fff}
+@media(min-width:761px){.shorts-mode .list{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(100%,480px)!important;border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12)}}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script><script>
@@ -480,10 +509,13 @@ function rMusic(query=''){
    const params=new URLSearchParams();params.set('q',q);params.set('rows',musicView==='authors'?'100':'60');params.set('page','1');params.set('output','json');
    ['identifier','title','creator','description','date','year','downloads','licenseurl','subject'].forEach(f=>params.append('fl[]',f));
    if(musicView==='charts')params.append('sort[]','downloads desc');
-   const res=await fetch('https://archive.org/advancedsearch.php?'+params.toString(),{cache:'no-store'});
+   const term=(musicView==='author'?S.q:(query||S.q||'')).trim()||'electronic';
+   const endpoint=musicView==='charts'?'https://api.audius.co/v1/tracks/trending':'https://api.audius.co/v1/tracks/search';
+   const apiUrl=endpoint+'?app_name=Werw&limit=60'+(musicView==='charts'?'':'&query='+encodeURIComponent(term));
+   const res=await fetch(apiUrl,{cache:'no-store'});
    if(!res.ok)throw new Error('Поиск музыки временно недоступен');
    const data=await res.json();if(seq!==musicSearchSeq)return;
-   let docs=data?.response?.docs||[];
+   let docs=(data?.data||[]).map(t=>({identifier:String(t.id),title:t.title||'Без названия',creator:t.user?.name||'Автор не указан',description:t.description||'',date:t.release_date||t.created_at||'',year:(t.release_date||'').slice(0,4),downloads:t.play_count||0,permalink:t.permalink||'',artwork:t.artwork?.['150x150']||t.artwork?.['480x480']||'',audius:true}));
    if(musicView==='authors'){
     const authors=new Map();docs.forEach(x=>(Array.isArray(x.creator)?x.creator:[x.creator]).filter(Boolean).forEach(a=>{const key=String(a).trim();if(key&&!authors.has(key))authors.set(key,{name:key,count:1,track:x}) ;else if(key)authors.get(key).count++}));
     const target=$('#musicResults');if(!target)return;
@@ -516,13 +548,17 @@ function toggleMusicFavorite(id){
 }
 async function showMusicInfo(id){
  const item=musicResultsById[id];if(!item)return;
- md('<h3>'+esc(item.title||'Без названия')+'</h3><p class="hint">'+esc(Array.isArray(item.creator)?item.creator.join(', '):(item.creator||'Автор не указан'))+'</p><p>Загружаю описание и сведения…</p>');
+ md('<h3>'+esc(item.title||'Без названия')+'</h3><p class="hint">'+esc(item.creator||'Автор не указан')+'</p><p>'+esc(item.description||'Автор не добавил описание.')+'</p><p class="hint">Прослушивания: '+Number(item.downloads||0).toLocaleString('ru-RU')+'</p><a href="'+esc(item.permalink||'https://audius.co')+'" target="_blank" rel="noopener">Открыть трек на Audius ↗</a>');
+}
+async function playFreeMusic(id){
+ const item=musicResultsById[id]||musicFavs().find(x=>x.id===id);if(!item)return;
+ const player=$('#musicPlayer');if(!player)return;
+ player.innerHTML='<div class="music-player-empty">Подключаю поток Audius…</div>';
  try{
-  const res=await fetch('https://archive.org/metadata/'+encodeURIComponent(id),{cache:'no-store'});if(!res.ok)throw new Error('Не удалось загрузить описание');
-  const data=await res.json(),m=data.metadata||{},license=m.licenseurl||m.license_url||m.license||m.rights||'Не указана';
-  const desc=Array.isArray(m.description)?m.description.join(' '):(m.description||item.description||'Описание не добавлено автором.');
-  md('<h3>'+esc(m.title||item.title||'Без названия')+'</h3><p class="hint">'+esc(Array.isArray(m.creator)?m.creator.join(', '):(m.creator||item.creator||'Автор не указан'))+'</p><p>'+esc(String(desc).replace(/<[^>]*>/g,' ').slice(0,1600))+'</p><p class="hint">Год: '+esc(m.year||m.date||item.year||'не указан')+' · Лицензия: '+esc(String(license))+'</p><a href="https://archive.org/details/'+encodeURIComponent(id)+'" target="_blank" rel="noopener">Открыть источник и полные сведения ↗</a>');
- }catch(err){md('<h3>'+esc(item.title||'Трек')+'</h3><p>'+esc(err.message)+'</p>')}
+  const audioUrl='https://api.audius.co/v1/tracks/'+encodeURIComponent(id)+'/stream?app_name=Werw';
+  player.innerHTML='<div class="music-now"><div class="music-now-title">♫ '+esc(item.title||'Трек')+'</div><div class="music-now-author">'+esc(item.creator||'Автор не указан')+'</div><audio id="freeMusicAudio" controls preload="none" src="'+audioUrl+'"></audio><a href="'+esc(item.permalink||'https://audius.co')+'" target="_blank" rel="noopener">Источник · Audius ↗</a></div>';
+  const audio=$('#freeMusicAudio');if(audio)audio.play().catch(()=>{});
+ }catch(err){player.innerHTML='<div class="music-player-empty">'+esc(err.message||'Не удалось открыть трек')+'</div>'}
 }
 async function playFreeMusic(id){
  const item=musicResultsById[id]||musicFavs().find(x=>x.id===id);if(!item)return;
