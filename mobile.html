@@ -743,8 +743,8 @@ function startRealtimeSync(){
  .on('postgres_changes',{event:'*',schema:'public',table:'conversations'},async payload=>{
   await loadRemoteConversations();rItems();const id=(payload.new||payload.old)?.id;if(id&&S.cur===id)rChat();if(me()?.admin)refreshAdminStats();
  })
- .on('postgres_changes',{event:'*',schema:'public',table:'conversation_members'},async ()=>{
-  await loadRemoteConversations();rItems();if(S.cur&&DB.chats[S.cur])rChat();
+ .on('postgres_changes',{event:'*',schema:'public',table:'conversation_members',filter:'user_id=eq.'+S.uid},async payload=>{
+  await loadRemoteConversations();const id=(payload.new||payload.old)?.conversation_id;if(payload.eventType==='INSERT'&&id&&DB.chats[id])await loadRemoteMessages(DB.chats[id]);rItems();if(S.cur&&DB.chats[S.cur])rChat();
  })
  .on('postgres_changes',{event:'*',schema:'public',table:'contacts'},()=>{
   if(S.tab==='contacts')loadRemoteContacts();if(me()?.admin)refreshAdminStats();
@@ -775,7 +775,7 @@ async function pollCurrentRemoteChat(){
   for(const x of data||[]){
    const ts=Date.parse(x.created_at)||Date.now();if(ts<=cut||c.msgs.some(m=>m.id===x.id))continue;
    const who=x.sender_id===S.uid?S.ses:(x.profiles?.username||c.remoteUser||'');
-   c.msgs.push({id:x.id,f:who,t:x.body||'',k:x.kind==='giveaway'?'giveaway':x.kind==='sticker'?'s':x.kind==='file'?'f':'t',ts});
+   c.msgs.push({id:x.id,f:who,t:x.body||'',k:(x.body||'').startsWith('JUSTUS_CARD_GIFT:')?'cardgift':x.kind==='giveaway'?'giveaway':x.kind==='sticker'?'s':x.kind==='file'?'f':'t',ts});
    if(x.sender_id!==S.uid)notifyIncomingMessage(c,x,who);
    if(x.attachment_id)needsFiles=true;
    changed=true;
