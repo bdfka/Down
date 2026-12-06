@@ -91,6 +91,7 @@ h1{font-size:30px;line-height:1.12;letter-spacing:-1px;margin:12px 0 9px}.lead{f
 const $=id=>document.getElementById(id);let ready=false,installedPath=null;
 async function browse(){const p=await window.pywebview.api.browse($('path').value);if(p)$('path').value=p}
 async function install(){if(!ready)return;const b=$('install');b.disabled=true;b.textContent='Установка…';await window.pywebview.api.install($('path').value,$('desktop').checked,$('taskbar').checked)}
+function setChecking(){$('version').textContent='Проверка…';$('status').textContent='Получаем актуальную версию JustUs…';$('dot').className='dot';$('install').disabled=true;$('install').textContent='Проверяем…';ready=false}
 function setLatest(ok,version,message){$('version').textContent=version;$('status').textContent=message;$('dot').className=ok?'dot ok':'dot';$('install').disabled=false;$('install').textContent=ok?'Установить JustUs':'Повторить проверку';$('install').onclick=ok?install:()=>window.pywebview.api.check_latest($('path').value);ready=ok}
 function setProgress(pct,title,message){$('bar').style.width=pct+'%';$('percent').textContent=Math.round(pct)+'%';$('statusTitle').textContent=title;$('status').textContent=message}
 function setDone(path,version){installedPath=path;ready=false;$('bar').style.width='100%';$('percent').textContent='100%';$('statusTitle').textContent='Установка завершена';$('status').textContent='JustUs '+version+' установлен. Можно запускать приложение.';$('dot').className='dot ok';$('install').disabled=false;$('install').textContent='Запустить JustUs';$('install').onclick=()=>window.pywebview.api.launch(path)}
@@ -163,7 +164,7 @@ class InstallerApi:
             manifest_url,
             headers={"Accept": "application/json", "User-Agent": "JustUs-Portable-Updater"},
         )
-        with urllib.request.urlopen(request, timeout=15) as response:
+        with urllib.request.urlopen(request, timeout=5) as response:
             manifest = json.loads(response.read().decode("utf-8"))
         tag = manifest.get("tag_name", "")
         asset_url = manifest.get("download_url", "")
@@ -183,6 +184,8 @@ class InstallerApi:
         ) else -1
 
     def check_latest(self, target=None):
+        self._js("setChecking()")
+
         def work():
             try:
                 release, asset = self._latest_release()
