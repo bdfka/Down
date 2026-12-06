@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ import tempfile
 import threading
 import urllib.request
 import zipfile
+import ctypes
 from pathlib import Path, PurePosixPath
 
 import webview
@@ -287,23 +289,86 @@ class InstallerApi:
         return True
 
 
+def _log_path() -> Path:
+    root = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "JustUs"
+    root.mkdir(parents=True, exist_ok=True)
+    return root / "installer.log"
+
+
+def _runtime_executable() -> Path | None:
+    roots = [
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Microsoft" / "EdgeWebView" / "Application",
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Microsoft" / "EdgeWebView" / "Application",
+        Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Microsoft" / "EdgeWebView" / "Application",
+    ]
+    for root in roots:
+        if root.is_dir():
+            for candidate in root.glob("*/msedgewebview2.exe"):
+                return candidate
+    return None
+
+
+def _ensure_webview2() -> None:
+    if _runtime_executable():
+        return
+    logging.info("WebView2 Runtime missing; installing Microsoft Evergreen bootstrapper")
+    installer = Path(tempfile.gettempdir()) / "MicrosoftEdgeWebView2Setup.exe"
+    request = urllib.request.Request(
+        "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+        headers={"User-Agent": "JustUs-Setup"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response, installer.open("wb") as out:
+        shutil.copyfileobj(response, out)
+    result = subprocess.run(
+        [str(installer), "/silent", "/install"],
+        capture_output=True, text=True, timeout=300,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    logging.info("WebView2 bootstrapper exit code: %s", result.returncode)
+    if result.returncode not in (0, 3010) or not _runtime_executable():
+        raise RuntimeError(
+            "Не удалось установить Microsoft Edge WebView2 Runtime. "
+            "Проверь подключение к интернету и попробуй снова."
+        )
+
+
 def main():
     if os.name != "nt":
         raise SystemExit("Установщик JustUs предназначен для Windows.")
-    logo = resource_path("justus.png")
-    if logo.is_file():
-        encoded = base64.b64encode(logo.read_bytes()).decode("ascii")
-        html = HTML.replace("__LOGO__", "data:image/png;base64," + encoded)
-    else:
-        html = HTML.replace("__LOGO__", "")
-    api = InstallerApi()
-    window = webview.create_window(
-        "JustUs Setup", html=html, js_api=api, width=940, height=760,
-        min_size=(680, 650), resizable=True, frameless=True,
-        background_color="#080b12", easy_drag=False,
+    logging.basicConfig(
+        filename=str(_log_path()), level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
     )
-    api.window = window
-    webview.start(debug=False, http_server=False)
+    try:
+        _ensure_webview2()
+        logo = resource_path("justus.png")
+        if logo.is_file():
+            encoded = base64.b64encode(logo.read_bytes()).decode("ascii")
+            html = HTML.replace("__LOGO__", "data:image/png;base64," + encoded)
+        else:
+            html = HTML.replace("__LOGO__", "")
+        api = InstallerApi()
+        window = webview.create_window(
+            "JustUs Setup", html=html, js_api=api, width=940, height=760,
+            min_size=(680, 650), resizable=True, frameless=True,
+            background_color="#080b12", easy_drag=False,
+        )
+        api.window = window
+        webview.start(
+            debug=False, http_server=False, gui="edgechromium",
+            storage_path=str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "JustUs" / "WebView2"),
+        )
+    except Exception as exc:
+        logging.exception("Installer startup failed")
+        ctypes.windll.user32.MessageBoxW(
+            0,
+            "Не удалось открыть установщик JustUs.\\n\\n"
+            + str(exc)
+            + "\\n\\nПодробности: "
+            + str(_log_path()),
+            "JustUs — ошибка запуска",
+            0x10,
+        )
 
 
 if __name__ == "__main__":
