@@ -68,6 +68,16 @@ const apiCall=async (method,...args)=>{
   ]);
  }finally{clearTimeout(timer)}
 };
+const messengerFrame=document.getElementById('messengerFrame');
+window.addEventListener('message',event=>{
+ if(event.origin!=='https://down-messenger.onrender.com'||event.source!==messengerFrame.contentWindow)return;
+ const data=event.data||{};
+ if(data.type==='justus-message-notification'){
+  apiCall('show_notification',String(data.title||'JustUs'),String(data.body||''),String(data.tag||'')).catch(error=>console.warn('Portable notification:',error));
+ }else if(data.type==='justus-notification-enable'){
+  apiCall('show_notification','JustUs','Системные уведомления включены','justus-notifications-enabled').catch(error=>console.warn('Portable notification:',error));
+ }
+});
 document.getElementById('reloadBtn').addEventListener('click',()=>{
  const frame=document.getElementById('messengerFrame');
  if(frame){const current=frame.src;frame.src='about:blank';requestAnimationFrame(()=>{frame.src=current})}
