@@ -69,7 +69,9 @@ jobs:
         with:
           tag_name: portable-${{ github.run_number }}
           name: JustUs Windows Portable ${{ github.run_number }}
-          files: |\n            Down-Windows-WebView-Portable.zip\n            JustUs-Setup.exe
+          files: |
+            Down-Windows-WebView-Portable.zip
+            JustUs-Setup.exe
           make_latest: true
           fail_on_unmatched_files: true
 
