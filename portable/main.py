@@ -115,7 +115,7 @@ class WindowApi:
             if not (install_dir / "JustUs.exe").is_file():
                 return {"scheduled": False, "error": "Не найден JustUs.exe. Распакуй Portable в отдельную папку и запусти приложение оттуда."}
 
-            data_dir = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home()) / "JustUs" / "updates"
+            data_dir = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home()) / "Werw" / "updates"
             data_dir.mkdir(parents=True, exist_ok=True)
             work_dir = Path(tempfile.mkdtemp(prefix="werw-update-", dir=str(data_dir)))
             archive_path = work_dir / "update.zip"
@@ -253,7 +253,7 @@ def main():
     _window = window
     # Keep WebView cookies, auth session and local preferences outside the replaceable app folder.
     app_data = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home())
-    storage_dir = app_data / "JustUs" / "WebView"
+    storage_dir = app_data / "Werw" / "WebView"
     storage_dir.mkdir(parents=True, exist_ok=True)
     webview.start(debug=False, http_server=False, private_mode=False, storage_path=str(storage_dir))
 
