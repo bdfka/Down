@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
 
  private void createNotificationChannel(){
   if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
-   NotificationChannel channel=new NotificationChannel(UPDATE_CHANNEL,"Обновления Werw",NotificationManager.IMPORTANCE_DEFAULT);
+   NotificationChannel channel=new NotificationChannel(UPDATE_CHANNEL,"Обновления JustUs",NotificationManager.IMPORTANCE_DEFAULT);
    channel.setDescription("Уведомления о новых версиях Werw");
    getSystemService(NotificationManager.class).createNotificationChannel(channel);
   }
