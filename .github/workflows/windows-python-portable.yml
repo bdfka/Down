@@ -7,7 +7,7 @@ on:
       - "portable/main.py"
       - "portable/desktop.html"
       - "portable/requirements.txt"
-      - "portable/JustUs-Setup.iss"
+      - "portable/installer.py"
       - "justus.png"
       - ".github/workflows/windows-python-portable.yml"
   workflow_dispatch:
@@ -45,16 +45,13 @@ jobs:
       - name: Package portable folder
         shell: pwsh
         run: Compress-Archive -Path dist/JustUs -DestinationPath Down-Windows-WebView-Portable.zip -Force
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
-      - name: Build custom installer
+      - name: Build branded custom installer
+        run: pyinstaller --noconfirm --clean --onefile --windowed --icon portable/justus.ico --name JustUs-Setup --add-data "justus.png;." portable/installer.py
+      - name: Prepare installer release asset
         shell: pwsh
         run: |
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) { $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe' }
-          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler was not found' }
-          & $iscc portable/JustUs-Setup.iss
-          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed' }
+          if (-not (Test-Path dist/JustUs-Setup.exe)) { throw 'JustUs installer executable was not created' }
+          Copy-Item dist/JustUs-Setup.exe JustUs-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: JustUs-Windows-Installer-and-Portable
