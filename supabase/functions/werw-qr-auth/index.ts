@@ -72,9 +72,17 @@ Deno.serve(async (req: Request) => {
       const auth = req.headers.get("Authorization") ?? "";
       const accessToken = auth.replace(/^Bearer\s+/i, "");
       if (!accessToken || accessToken === auth) return reply({ error: "AUTH_REQUIRED" }, 401);
-      const { data: authData, error: authError } = await db.auth.getUser(accessToken);
+      // Validate the phone's user token with the public Auth API key, while
+      // keeping the service-role client exclusively for privileged DB work.
+      const authClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
       const user = authData?.user;
-      if (authError || !user || !user.email) return reply({ error: "INVALID_SESSION" }, 401);
+      if (authError || !user || !user.email) {
+        console.warn("QR approval rejected: invalid user session", authError?.message ?? "user/email missing");
+        return reply({ error: "INVALID_SESSION" }, 401);
+      }
       if (row.status !== "pending") return reply({ error: "REQUEST_NOT_PENDING" }, 409);
       const { data: profile } = await db.from("profiles").select("is_banned,username").eq("id", user.id).maybeSingle();
       if (profile?.is_banned) return reply({ error: "ACCOUNT_BANNED" }, 403);
