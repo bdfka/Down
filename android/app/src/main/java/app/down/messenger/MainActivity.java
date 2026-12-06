@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
  private ValueCallback<Uri[]> pendingFileCallback;
  private static final int NOTIFICATION_PERMISSION_REQUEST=42;
  private static final String UPDATE_CHANNEL="werw_updates";
+ private static final String MESSAGE_CHANNEL="justus_messages";
  private String pendingNotificationTitle,pendingNotificationBody;
  private static final String APP_URL="https://down-messenger.onrender.com/mobile.html";
  private boolean pageReady=false;
@@ -130,6 +131,9 @@ public class MainActivity extends Activity {
    NotificationChannel channel=new NotificationChannel(UPDATE_CHANNEL,"Обновления JustUs",NotificationManager.IMPORTANCE_DEFAULT);
    channel.setDescription("Уведомления о новых версиях JustUs");
    getSystemService(NotificationManager.class).createNotificationChannel(channel);
+   NotificationChannel messages=new NotificationChannel(MESSAGE_CHANNEL,"Сообщения JustUs",NotificationManager.IMPORTANCE_HIGH);
+   messages.setDescription("Уведомления о новых сообщениях в чатах");
+   getSystemService(NotificationManager.class).createNotificationChannel(messages);
   }
  }
  private void postUpdateNotification(String title,String body){
@@ -140,8 +144,19 @@ public class MainActivity extends Activity {
   builder.setSmallIcon(getApplicationInfo().icon).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(pending).setAutoCancel(true);
   manager.notify(7001,builder.build());
  }
+ private void postMessageNotification(String title,String body,String tag){
+  NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+  Intent intent=new Intent(this,MainActivity.class);intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+  int requestCode=tag==null?8:(tag.hashCode()&0x7fffffff);
+  PendingIntent pending=PendingIntent.getActivity(this,requestCode,intent,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
+  Notification.Builder builder=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O?new Notification.Builder(this,MESSAGE_CHANNEL):new Notification.Builder(this);
+  builder.setSmallIcon(getApplicationInfo().icon).setContentTitle(title==null||title.trim().isEmpty()?"JustUs":title).setContentText(body==null?"":body).setStyle(new Notification.BigTextStyle().bigText(body==null?"":body)).setContentIntent(pending).setAutoCancel(true);
+  manager.notify(requestCode==0?8:requestCode,builder.build());
+ }
  private class WebAppBridge{
   @JavascriptInterface public void retryConnection(){runOnUiThread(()->loadApp());}
+  @JavascriptInterface public void requestNotificationPermission(){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},44);});}
+  @JavascriptInterface public void showMessageNotification(String title,String body,String tag){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;postMessageNotification(title,body,tag);});}
   @JavascriptInterface public void showNotification(String title,String body){
    runOnUiThread(()->{
     pendingNotificationTitle=title==null?"JustUs":title;pendingNotificationBody=body==null?"":body;
