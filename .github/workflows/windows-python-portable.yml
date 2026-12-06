@@ -80,7 +80,8 @@ jobs:
             const tag = 'portable-${{ github.run_number }}';
             const path = 'portable/latest.json';
             const downloadUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/download/' + tag + '/Down-Windows-WebView-Portable.zip';
-            const content = Buffer.from(JSON.stringify({ tag_name: tag, download_url: downloadUrl }, null, 2) + '\n').toString('base64');
+            const installerUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/download/' + tag + '/JustUs-Setup.exe';
+            const content = Buffer.from(JSON.stringify({ tag_name: tag, download_url: downloadUrl, installer_url: installerUrl }, null, 2) + '\n').toString('base64');
             let sha;
             try {
               const existing = await github.rest.repos.getContent({ ...context.repo, path, ref: 'main' });
