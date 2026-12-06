@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
-import queue
 import shutil
 import subprocess
 import sys
@@ -11,117 +11,149 @@ import threading
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+
+import webview
 
 APP_NAME = "JustUs"
 MANIFEST_URL = "https://raw.githubusercontent.com/bdfka/Down/main/portable/latest.json"
 ARCHIVE_NAME = "Down-Windows-WebView-Portable.zip"
 DEFAULT_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / APP_NAME
 MAX_DOWNLOAD = 500 * 1024 * 1024
-BG = "#f3f6fc"
-INK = "#182235"
-MUTED = "#758198"
-BLUE = "#536fa9"
-DARK = "#090b12"
+MAX_EXTRACTED = 1024 * 1024 * 1024
+
+HTML = r"""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JustUs Setup</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#101725;--panel2:#141e2e;--line:#253249;--text:#f4f7fc;--muted:#8795ad;--blue:#729cff;--cyan:#73d5ed}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px Inter,"Segoe UI",sans-serif}
+body{background:radial-gradient(ellipse at 10% 0%,rgba(68,105,190,.22),transparent 42%),radial-gradient(ellipse at 95% 85%,rgba(72,155,190,.13),transparent 40%),#080b12}
+#app{height:100%;display:flex;flex-direction:column;border:1px solid #29364b;border-radius:13px;overflow:hidden}
+#titlebar{height:48px;flex:0 0 48px;background:rgba(5,8,14,.96);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 13px;gap:10px;user-select:none}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14px;letter-spacing:.2px}.brand img{width:26px;height:26px;border-radius:8px;box-shadow:0 0 20px #628fff44}.tag{font-size:9px;letter-spacing:1.5px;color:#8290a9;font-weight:800;margin-left:4px}
+#drag{flex:1;height:100%;cursor:move}.win{width:34px;height:29px;border:1px solid #283449;background:#111a29;color:#dce6f7;border-radius:8px;cursor:pointer;font-size:15px}.win:hover{background:#26344a}.win.close:hover{background:#e5484d;border-color:#e5484d}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.05fr .95fr;gap:24px;padding:27px 30px 22px;overflow:auto}
+.left{display:flex;flex-direction:column;min-width:0}.eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--blue);text-transform:uppercase}
+h1{font-size:30px;line-height:1.12;letter-spacing:-1px;margin:12px 0 9px}.lead{font-size:13px;line-height:1.65;color:#a2aec2;max-width:450px}
+.hero{margin-top:22px;position:relative;overflow:hidden;border:1px solid #2a3c59;border-radius:22px;padding:20px;background:linear-gradient(135deg,#182843dd,#101a2add 65%,#102631dd);box-shadow:0 20px 55px #0007;animation:float 6s ease-in-out infinite}
+.hero:after{content:"";position:absolute;width:220px;height:220px;right:-80px;top:-105px;border-radius:50%;background:#76a9ff22;filter:blur(8px)}
+.herohead{display:flex;align-items:center;gap:13px;position:relative;z-index:1}.herohead img{width:52px;height:52px;border-radius:16px;box-shadow:0 8px 28px #0007}.herohead b{display:block;font-size:17px}.herohead small{display:block;color:#9eacc2;margin-top:4px}
+.featuregrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px;position:relative;z-index:1}
+.feature{background:#ffffff09;border:1px solid #ffffff12;border-radius:13px;padding:11px 12px;transition:transform .2s,border-color .2s}.feature:hover{transform:translateY(-3px);border-color:#729cff88}.feature i{font-style:normal;font-size:17px}.feature b{display:block;font-size:11px;margin-top:6px}.feature small{display:block;color:#93a1b7;font-size:10px;margin-top:3px;line-height:1.4}
+.steps{margin-top:22px}.steps h3{font-size:12px;margin:0 0 12px;color:#dfe8f8}.step{display:flex;gap:11px;margin:11px 0;align-items:flex-start}.num{flex:0 0 22px;height:22px;border-radius:8px;background:#243957;color:#a9c5ff;display:grid;place-items:center;font-size:10px;font-weight:800}.step b{font-size:11px}.step small{display:block;color:var(--muted);font-size:10px;margin-top:3px;line-height:1.5}
+.right{min-width:0;display:flex;flex-direction:column}.card{background:linear-gradient(145deg,#121b2aee,#0d1420ee);border:1px solid var(--line);border-radius:19px;padding:19px;box-shadow:0 16px 42px #0005}
+.cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.cardhead b{font-size:13px}.pill{font-size:9px;color:#a9c5ff;background:#1a2a45;border:1px solid #2d456a;border-radius:30px;padding:5px 9px}
+.fieldlabel{display:block;color:#a4b1c6;font-size:10px;font-weight:700;margin:14px 0 7px}.pathrow{display:flex;gap:8px}.pathrow input{min-width:0;flex:1;background:#080e18;border:1px solid #2b3a51;border-radius:10px;padding:11px;color:#eaf0fa;font-size:11px;outline:none}.pathrow input:focus{border-color:#6e97e9}.secondary{background:#1b2a40;border:1px solid #314663;color:#dce8fa;border-radius:10px;padding:0 12px;font-weight:700;font-size:10px;cursor:pointer}.secondary:hover{background:#263a58}
+.checks{margin-top:13px;display:grid;gap:9px}.check{display:flex;align-items:center;gap:9px;color:#c5d0e0;font-size:11px;cursor:pointer}.check input{accent-color:#7199ed;width:15px;height:15px}
+.info{margin-top:15px;padding:11px 12px;background:#0b1421;border:1px solid #202f45;border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:10px}.info small{display:block;color:#7f8ea7;font-size:9px}.info b{display:block;font-size:11px;margin-top:4px}.dot{width:8px;height:8px;border-radius:50%;background:#f0b65f;box-shadow:0 0 12px #f0b65f88}.dot.ok{background:#65d5a2;box-shadow:0 0 12px #65d5a288}
+.progressbox{margin-top:17px}.progresslabel{display:flex;justify-content:space-between;align-items:center;color:#aebbd0;font-size:10px;margin-bottom:8px}.progresslabel strong{color:#eaf1ff;font-variant-numeric:tabular-nums}
+.track{height:9px;background:#080e18;border:1px solid #25354b;border-radius:20px;overflow:hidden}.bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#527de0,#77c9ef);box-shadow:0 0 18px #6598ff88;transition:width .25s ease;position:relative}.bar:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#ffffff55,transparent);animation:shine 1.5s linear infinite}
+.status{min-height:34px;margin-top:9px;color:#8796ad;font-size:10px;line-height:1.5}
+.actions{margin-top:auto;padding-top:17px;display:flex;gap:9px}.primary{flex:1;border:0;border-radius:11px;background:linear-gradient(110deg,#5b82df,#6f9fee);color:#fff;padding:13px 15px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px #527de044;transition:transform .2s,filter .2s}.primary:hover{filter:brightness(1.12);transform:translateY(-2px)}.primary:disabled{opacity:.42;cursor:wait;transform:none}.foot{font-size:9px;color:#63728a;text-align:center;margin-top:12px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes shine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:20px;gap:16px}.hero{margin-top:15px}.steps{display:none}h1{font-size:25px}}
+</style></head>
+<body><div id="app">
+<header id="titlebar"><div class="brand"><img src="__LOGO__"><span>JustUs</span><span class="tag">INSTALLER</span></div><div id="drag"></div><button class="win" onclick="window.pywebview.api.minimize()">−</button><button class="win close" onclick="window.pywebview.api.close()">×</button></header>
+<main>
+<section class="left">
+<div class="eyebrow">ТВОЁ ОБЩЕНИЕ. ТВОЁ ПРОСТРАНСТВО.</div>
+<h1>Добро пожаловать<br>в JustUs.</h1>
+<div class="lead">Установи мессенджер за пару минут. Мы загрузим актуальную версию, подготовим файлы и создадим ярлыки — всё в одном приложении.</div>
+<div class="hero"><div class="herohead"><img src="__LOGO__"><div><b>JustUs</b><small>Общайся. Создавай. Будь на связи.</small></div></div>
+<div class="featuregrid">
+<div class="feature"><i>✦</i><b>Личные сообщения</b><small>Общайся с друзьями в приватных чатах</small></div>
+<div class="feature"><i>◉</i><b>Группы и каналы</b><small>Создавай сообщества и следи за новостями</small></div>
+<div class="feature"><i>⌁</i><b>Звонки</b><small>Оставайся на связи голосом и видео</small></div>
+<div class="feature"><i>▧</i><b>Стикеры и подарки</b><small>Выражай эмоции и отправляй сюрпризы</small></div>
+</div></div>
+<div class="steps"><h3>Как начать пользоваться</h3>
+<div class="step"><span class="num">1</span><div><b>Установи приложение</b><small>Выбери папку и нажми «Установить JustUs».</small></div></div>
+<div class="step"><span class="num">2</span><div><b>Войди или зарегистрируйся</b><small>Открой JustUs и следуй подсказкам на экране входа.</small></div></div>
+<div class="step"><span class="num">3</span><div><b>Найди друзей</b><small>Используй поиск, создавай групповые чаты и подписывайся на каналы.</small></div></div>
+</div>
+</section>
+<section class="right">
+<div class="card">
+<div class="cardhead"><b>Установка приложения</b><span class="pill">WINDOWS · WEBVIEW</span></div>
+<label class="fieldlabel" for="path">Папка установки</label><div class="pathrow"><input id="path" spellcheck="false"><button class="secondary" onclick="browse()">Обзор</button></div>
+<div class="checks"><label class="check"><input id="desktop" type="checkbox" checked> Ярлык на рабочем столе</label><label class="check"><input id="taskbar" type="checkbox"> Ярлык в папке панели задач</label><label class="check"><input type="checkbox" checked disabled> Ярлык в меню «Пуск» и поиске Windows</label></div>
+<div class="info"><div><small>ПОСЛЕДНЯЯ СТАБИЛЬНАЯ ВЕРСИЯ</small><b id="version">Проверяем обновления…</b></div><span class="dot" id="dot"></span></div>
+<div class="progressbox"><div class="progresslabel"><span id="statusTitle">Подготовка</span><strong id="percent">0%</strong></div><div class="track"><div class="bar" id="bar"></div></div><div class="status" id="status">Подключаемся к серверу JustUs…</div></div>
+<div class="actions"><button class="primary" id="install" disabled onclick="install()">Загрузка…</button></div>
+<div class="foot">Загрузчик JustUs · официальный выпуск из GitHub</div>
+</div>
+</section>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);let ready=false,installedPath=null;
+async function browse(){const p=await window.pywebview.api.browse($('path').value);if(p)$('path').value=p}
+async function install(){if(!ready)return;const b=$('install');b.disabled=true;b.textContent='Установка…';await window.pywebview.api.install($('path').value,$('desktop').checked,$('taskbar').checked)}
+function setLatest(ok,version,message){$('version').textContent=version;$('status').textContent=message;$('dot').className=ok?'dot ok':'dot';$('install').disabled=!ok;$('install').textContent=ok?'Установить JustUs':'Повторить проверку';ready=ok}
+function setProgress(pct,title,message){$('bar').style.width=pct+'%';$('percent').textContent=Math.round(pct)+'%';$('statusTitle').textContent=title;$('status').textContent=message}
+function setDone(path,version){installedPath=path;ready=false;$('bar').style.width='100%';$('percent').textContent='100%';$('statusTitle').textContent='Установка завершена';$('status').textContent='JustUs '+version+' установлен. Можно запускать приложение.';$('dot').className='dot ok';$('install').disabled=false;$('install').textContent='Запустить JustUs';$('install').onclick=()=>window.pywebview.api.launch(path)}
+function setError(message){$('status').textContent=message;$('statusTitle').textContent='Не удалось завершить';$('install').disabled=false;$('install').textContent='Повторить';ready=true}
+window.addEventListener('pywebviewready',async()=>{$('path').value=await window.pywebview.api.default_path();$('drag').addEventListener('mousedown',()=>window.pywebview.api.start_drag());await window.pywebview.api.check_latest()});
+</script></body></html>"""
 
 
 def resource_path(name: str) -> Path:
-    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-    return base / name
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / name
 
 
-class Installer:
+def ps_quote(value: str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+class InstallerApi:
     def __init__(self):
-        self.root = tk.Tk()
-        self.root.title("Установка JustUs")
-        self.root.geometry("680x570")
-        self.root.minsize(620, 530)
-        self.root.configure(bg=BG)
-        self.root.resizable(False, False)
-        self.events: queue.Queue = queue.Queue()
-        self.busy = False
+        self.window = None
         self.latest = None
-        self.target = tk.StringVar(value=str(DEFAULT_DIR))
-        self.desktop = tk.BooleanVar(value=True)
-        self.taskbar = tk.BooleanVar(value=False)
-        self.status = tk.StringVar(value="Проверяем последнюю версию JustUs…")
-        self.version = tk.StringVar(value="Ищем актуальный выпуск")
-        self.percent = tk.DoubleVar(value=0)
-        self._build()
-        self._load_logo()
-        self.root.after(120, self._poll)
-        self.root.after(250, self._check_latest)
+        self.desktop = True
+        self.taskbar = False
+        self.busy = False
+        self.lock = threading.Lock()
 
-    def _build(self):
-        top = tk.Frame(self.root, bg=DARK, height=62)
-        top.pack(fill="x")
-        top.pack_propagate(False)
-        tk.Label(top, text="◆", fg="#8fb5ff", bg=DARK, font=("Segoe UI", 20, "bold")).pack(side="left", padx=(22, 10))
-        tk.Label(top, text="JustUs", fg="#ffffff", bg=DARK, font=("Segoe UI", 16, "bold")).pack(side="left")
-        tk.Label(top, text="УСТАНОВЩИК", fg="#8490a5", bg=DARK, font=("Segoe UI", 8, "bold")).pack(side="left", padx=12, pady=(7, 0))
-        tk.Button(top, text="×", command=self.root.destroy, bg=DARK, fg="#cbd3e1", activebackground="#e5484d", activeforeground="white", bd=0, font=("Segoe UI", 18), width=3).pack(side="right", fill="y")
-
-        body = tk.Frame(self.root, bg=BG, padx=34, pady=25)
-        body.pack(fill="both", expand=True)
-        hero = tk.Frame(body, bg=BG)
-        hero.pack(fill="x", pady=(0, 20))
-        self.logo_label = tk.Label(hero, text="J", bg="#e4ebfa", fg=BLUE, font=("Segoe UI", 24, "bold"), width=3, height=2)
-        self.logo_label.pack(side="left", padx=(0, 16))
-        texts = tk.Frame(hero, bg=BG)
-        texts.pack(side="left", fill="x", expand=True)
-        tk.Label(texts, text="Установка JustUs", bg=BG, fg=INK, font=("Segoe UI", 22, "bold")).pack(anchor="w")
-        tk.Label(texts, text="Мессенджер, который всегда рядом", bg=BG, fg=MUTED, font=("Segoe UI", 10)).pack(anchor="w", pady=(4, 0))
-
-        card = tk.Frame(body, bg="#ffffff", highlightthickness=1, highlightbackground="#dfe6f2")
-        card.pack(fill="x", pady=(0, 14))
-        inner = tk.Frame(card, bg="#ffffff", padx=20, pady=17)
-        inner.pack(fill="x")
-        tk.Label(inner, text="АКТУАЛЬНАЯ ВЕРСИЯ", bg="#ffffff", fg=MUTED, font=("Segoe UI", 8, "bold")).pack(anchor="w")
-        tk.Label(inner, textvariable=self.version, bg="#ffffff", fg=INK, font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(5, 0))
-
-        tk.Label(body, text="Папка установки", bg=BG, fg=INK, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(2, 7))
-        pathrow = tk.Frame(body, bg=BG)
-        pathrow.pack(fill="x")
-        self.path_entry = tk.Entry(pathrow, textvariable=self.target, relief="flat", bg="#ffffff", fg=INK, insertbackground=INK, font=("Segoe UI", 10), highlightthickness=1, highlightbackground="#dfe6f2")
-        self.path_entry.pack(side="left", fill="x", expand=True, ipady=10, padx=(0, 8))
-        tk.Button(pathrow, text="Обзор…", command=self._browse, bg="#e7edf8", fg=INK, activebackground="#dbe5f6", relief="flat", padx=15, pady=8, font=("Segoe UI", 9, "bold")).pack(side="right")
-
-        checks = tk.Frame(body, bg=BG)
-        checks.pack(fill="x", pady=(14, 14))
-        self._check(checks, "Ярлык на рабочем столе", self.desktop).pack(anchor="w", pady=3)
-        self._check(checks, "Добавить ярлык в панель задач", self.taskbar).pack(anchor="w", pady=3)
-        tk.Label(body, text="Ход установки", bg=BG, fg=INK, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(2, 7))
-        style = ttk.Style()
-        style.theme_use("clam")
-        style.configure("JustUs.Horizontal.TProgressbar", troughcolor="#e2e9f4", background=BLUE, bordercolor="#e2e9f4", lightcolor=BLUE, darkcolor=BLUE, thickness=10)
-        self.progress = ttk.Progressbar(body, style="JustUs.Horizontal.TProgressbar", maximum=100, variable=self.percent)
-        self.progress.pack(fill="x")
-        tk.Label(body, textvariable=self.status, bg=BG, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(8, 0))
-
-        footer = tk.Frame(body, bg=BG)
-        footer.pack(side="bottom", fill="x", pady=(18, 0))
-        tk.Label(footer, text="Загрузчик автоматически выберет последний стабильный выпуск.", bg=BG, fg=MUTED, font=("Segoe UI", 8)).pack(side="left")
-        self.install_btn = tk.Button(footer, text="Установить JustUs", command=self._install, bg=BLUE, fg="white", activebackground="#405c96", activeforeground="white", relief="flat", padx=22, pady=12, font=("Segoe UI", 10, "bold"), cursor="hand2", state="disabled")
-        self.install_btn.pack(side="right")
-
-    @staticmethod
-    def _check(parent, label, variable):
-        return tk.Checkbutton(parent, text=label, variable=variable, bg=BG, fg=INK, activebackground=BG, activeforeground=INK, selectcolor="#ffffff", font=("Segoe UI", 9), bd=0, highlightthickness=0)
-
-    def _load_logo(self):
+    def _js(self, expression: str):
         try:
-            self.logo_image = tk.PhotoImage(file=str(resource_path("justus.png")))
-            self.logo_label.configure(image=self.logo_image, text="", bg=BG, width=58, height=58)
+            if self.window:
+                self.window.evaluate_js(expression)
         except Exception:
             pass
 
-    def _browse(self):
-        chosen = filedialog.askdirectory(initialdir=self.target.get() or str(DEFAULT_DIR), title="Выберите папку установки")
-        if chosen:
-            self.target.set(chosen)
+    def _progress(self, percent: float, title: str, message: str):
+        safe = lambda x: json.dumps(str(x), ensure_ascii=False)
+        self._js(f"setProgress({max(0,min(100,percent))},{safe(title)},{safe(message)})")
 
-    def _check_latest(self):
+    def default_path(self):
+        return str(DEFAULT_DIR)
+
+    def start_drag(self):
+        try:
+            if self.window:
+                self.window.start_drag()
+            return True
+        except Exception:
+            return False
+
+    def minimize(self):
+        if self.window:
+            self.window.minimize()
+        return True
+
+    def close(self):
+        if self.window:
+            self.window.destroy()
+        return True
+
+    def browse(self, current):
+        try:
+            result = self.window.create_file_dialog(webview.FOLDER_DIALOG, directory=current or str(DEFAULT_DIR))
+            return result[0] if result else None
+        except Exception:
+            return None
+
+    def check_latest(self):
         def work():
             try:
                 req = urllib.request.Request(MANIFEST_URL, headers={"User-Agent": "JustUs-Setup"})
@@ -129,34 +161,43 @@ class Installer:
                     data = json.loads(response.read().decode("utf-8"))
                 tag, url = data.get("tag_name", ""), data.get("download_url", "")
                 if not (isinstance(tag, str) and tag.startswith("portable-") and tag[9:].isdigit()):
-                    raise ValueError("Манифест содержит некорректный номер версии")
+                    raise ValueError("Некорректный номер версии в манифесте")
                 expected = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
                 if url != expected:
-                    raise ValueError("Ссылка на пакет не совпадает с версией")
-                self.events.put(("latest", (tag, url)))
+                    raise ValueError("Ссылка на пакет не прошла проверку")
+                self.latest = (tag, url)
+                self._js(f"setLatest(true,{json.dumps(tag,ensure_ascii=False)},{json.dumps('Найдена актуальная версия. Готово к установке.',ensure_ascii=False)})")
             except Exception as exc:
-                self.events.put(("error", "Не удалось найти последнюю версию: " + str(exc)))
+                self._js(f"setLatest(false,'Версия недоступна',{json.dumps('Не удалось проверить обновления: '+str(exc),ensure_ascii=False)})")
         threading.Thread(target=work, daemon=True).start()
+        return True
 
-    def _install(self):
-        if self.busy or not self.latest:
-            return
-        dest = Path(self.target.get()).expanduser()
-        if not str(dest).strip():
-            messagebox.showerror("JustUs", "Укажи папку установки.")
-            return
-        self.busy = True
-        self.install_btn.configure(state="disabled", text="Установка…")
-        self.path_entry.configure(state="disabled")
-        self.status.set("Подготавливаем установку…")
+    def install(self, target, desktop=True, taskbar=False):
+        with self.lock:
+            if self.busy:
+                return False
+            if not self.latest:
+                self.check_latest()
+                return False
+            self.busy = True
+        dest = Path(str(target)).expanduser()
+        if not str(dest).strip() or dest.drive == "" or str(dest) in (".", ""):
+            with self.lock:
+                self.busy = False
+            self._js("setError('Выбери корректную папку установки.')")
+            return False
+        self.desktop, self.taskbar = bool(desktop), bool(taskbar)
         threading.Thread(target=self._install_worker, args=(dest,), daemon=True).start()
+        return True
 
     def _install_worker(self, dest: Path):
         try:
             tag, url = self.latest
             with tempfile.TemporaryDirectory(prefix="justus-setup-") as tmp:
-                archive_path = Path(tmp) / "justus.zip"
+                tmp = Path(tmp)
+                archive_path = tmp / "justus.zip"
                 req = urllib.request.Request(url, headers={"User-Agent": "JustUs-Setup"})
+                self._progress(1, "Загрузка", "Подключаемся к серверу и загружаем файлы JustUs…")
                 with urllib.request.urlopen(req, timeout=60) as response:
                     total = int(response.headers.get("Content-Length", "0") or 0)
                     received = 0
@@ -167,17 +208,17 @@ class Installer:
                                 break
                             received += len(chunk)
                             if received > MAX_DOWNLOAD:
-                                raise ValueError("Размер пакета превышает 500 МБ")
+                                raise ValueError("Архив превышает допустимый размер 500 МБ")
                             out.write(chunk)
-                            pct = min(55, received * 55 / total) if total else 15
-                            self.events.put(("progress", (pct, f"Скачиваем {tag}… {received // (1024*1024)} МБ")))
-                self.events.put(("progress", (58, "Проверяем и распаковываем файлы…")))
-                stage = Path(tmp) / "unpacked"
+                            pct = min(52, 2 + received * 50 / total) if total else min(45, 2 + received / (1024*1024))
+                            self._progress(pct, "Загрузка файлов", f"Скачано {received // (1024*1024)} МБ")
+                self._progress(55, "Проверка", "Проверяем архив и подготавливаем установку…")
+                stage = tmp / "unpacked"
                 stage.mkdir()
                 extracted = 0
                 with zipfile.ZipFile(archive_path) as zf:
                     for item in zf.infolist():
-                        name = item.filename.replace("\\", "/")
+                        name = item.filename.replace("\\\\", "/")
                         rel = PurePosixPath(name)
                         if rel.is_absolute() or ".." in rel.parts or (rel.parts and ":" in rel.parts[0]):
                             raise ValueError("В архиве обнаружен небезопасный путь")
@@ -189,7 +230,7 @@ class Installer:
                             target.mkdir(parents=True, exist_ok=True)
                             continue
                         extracted += item.file_size
-                        if extracted > 1024 * 1024 * 1024:
+                        if extracted > MAX_EXTRACTED:
                             raise ValueError("Распакованный пакет слишком большой")
                         target.parent.mkdir(parents=True, exist_ok=True)
                         with zf.open(item) as src, target.open("wb") as out:
@@ -197,14 +238,13 @@ class Installer:
                 app_root = next((p for p in [stage, *[x for x in stage.rglob("*") if x.is_dir()]] if (p / "JustUs.exe").is_file() and (p / "_internal").is_dir()), None)
                 if app_root is None:
                     raise ValueError("В выпуске не найдено приложение JustUs")
-                self.events.put(("progress", (70, "Проверяем установленную сборку…")))
+                self._progress(70, "Установка", "Копируем файлы приложения на компьютер…")
                 dest.mkdir(parents=True, exist_ok=True)
                 if (dest / "JustUs.exe").exists():
                     try:
                         subprocess.run(["taskkill", "/IM", "JustUs.exe", "/T", "/F"], capture_output=True, timeout=10)
                     except Exception:
                         pass
-                self.events.put(("progress", (76, "Копируем файлы приложения…")))
                 files = [p for p in app_root.rglob("*") if p.is_file()]
                 total_files = max(1, len(files))
                 for i, src in enumerate(files, 1):
@@ -212,71 +252,59 @@ class Installer:
                     target = dest / rel
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, target)
-                    self.events.put(("progress", (76 + 19 * i / total_files, f"Устанавливаем файлы… {i}/{total_files}")))
+                    self._progress(70 + 27 * i / total_files, "Установка файлов", f"Подготовлено {i} из {total_files} файлов")
                 self._create_shortcuts(dest)
-                self.events.put(("done", (str(dest), tag)))
+            self._js(f"setDone({json.dumps(str(dest),ensure_ascii=False)},{json.dumps(tag)})")
         except Exception as exc:
-            self.events.put(("error", "Установка не завершена: " + str(exc)))
+            self._js(f"setError({json.dumps('Установка не завершена: '+str(exc),ensure_ascii=False)})")
+        finally:
+            with self.lock:
+                self.busy = False
 
     def _create_shortcuts(self, dest: Path):
         exe = dest / "JustUs.exe"
         start = Path(os.environ.get("APPDATA", Path.home())) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "JustUs.lnk"
         self._shortcut(start, exe)
-        if self.desktop.get():
+        if self.desktop:
             desktop = Path(os.environ.get("USERPROFILE", Path.home())) / "Desktop" / "JustUs.lnk"
             self._shortcut(desktop, exe)
-        if self.taskbar.get():
+        if self.taskbar:
             pinned = Path(os.environ.get("APPDATA", Path.home())) / "Microsoft" / "Internet Explorer" / "Quick Launch" / "User Pinned" / "TaskBar" / "JustUs.lnk"
             self._shortcut(pinned, exe)
 
     @staticmethod
     def _shortcut(link: Path, exe: Path):
         link.parent.mkdir(parents=True, exist_ok=True)
-        ps = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + json.dumps(str(link)) + ");$s.TargetPath=" + json.dumps(str(exe)) + ";$s.WorkingDirectory=" + json.dumps(str(exe.parent)) + ";$s.IconLocation=" + json.dumps(str(exe)) + ";$s.Save()"
+        ps = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + ps_quote(link) + ");$s.TargetPath=" + ps_quote(exe) + ";$s.WorkingDirectory=" + ps_quote(exe.parent) + ";$s.IconLocation=" + ps_quote(exe) + ";$s.Save()"
         subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
 
-    def _poll(self):
-        try:
-            while True:
-                kind, data = self.events.get_nowait()
-                if kind == "latest":
-                    self.latest = data
-                    self.version.set(data[0] + " · последняя доступная")
-                    self.status.set("Найдена актуальная версия. Можно устанавливать.")
-                    self.install_btn.configure(state="normal")
-                elif kind == "progress":
-                    pct, label = data
-                    self.percent.set(pct)
-                    self.status.set(label)
-                elif kind == "done":
-                    dest, tag = data
-                    self.percent.set(100)
-                    self.status.set("Готово! " + tag + " установлена.")
-                    self.install_btn.configure(text="Запустить JustUs", state="normal", command=lambda: self._launch(dest))
-                    self.path_entry.configure(state="normal")
-                    self.busy = False
-                    messagebox.showinfo("JustUs установлен", "JustUs успешно установлен в:\n" + dest)
-                elif kind == "error":
-                    self.status.set(data)
-                    self.install_btn.configure(text="Повторить", state="normal")
-                    self.path_entry.configure(state="normal")
-                    self.busy = False
-                    messagebox.showerror("Установка JustUs", data)
-        except queue.Empty:
-            pass
-        self.root.after(120, self._poll)
-
-    def _launch(self, dest):
-        exe = Path(dest) / "JustUs.exe"
+    def launch(self, directory):
+        exe = Path(directory) / "JustUs.exe"
         if exe.is_file():
             os.startfile(str(exe))
-        self.root.destroy()
+        if self.window:
+            self.window.destroy()
+        return True
 
-    def run(self):
-        self.root.mainloop()
+
+def main():
+    if os.name != "nt":
+        raise SystemExit("Установщик JustUs предназначен для Windows.")
+    logo = resource_path("justus.png")
+    if logo.is_file():
+        encoded = base64.b64encode(logo.read_bytes()).decode("ascii")
+        html = HTML.replace("__LOGO__", "data:image/png;base64," + encoded)
+    else:
+        html = HTML.replace("__LOGO__", "")
+    api = InstallerApi()
+    window = webview.create_window(
+        "JustUs Setup", html=html, js_api=api, width=940, height=760,
+        min_size=(680, 650), resizable=True, frameless=True,
+        background_color="#080b12", easy_drag=False,
+    )
+    api.window = window
+    webview.start(debug=False, http_server=False)
 
 
 if __name__ == "__main__":
-    if os.name != "nt":
-        raise SystemExit("Установщик JustUs предназначен для Windows.")
-    Installer().run()
+    main()
