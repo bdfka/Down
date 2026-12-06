@@ -42,9 +42,9 @@ jobs:
           if ((Get-Content portable/portable-version.txt -Raw).Trim() -ne $version) { throw 'Portable version marker mismatch' }
       - name: Build portable app
         run: pyinstaller --noconfirm --clean --onedir --windowed --icon portable/justus.ico --name JustUs --add-data "portable/desktop.html;." --add-data "portable/portable-version.txt;." --add-data "justus.png;." portable/main.py
-      - name: Package portable folder
+      - name: Prepare installer payload
         shell: pwsh
-        run: Compress-Archive -Path dist/JustUs -DestinationPath Down-Windows-WebView-Portable.zip -Force
+        run: Compress-Archive -Path dist/JustUs -DestinationPath JustUs-Data.dat -Force
       - name: Build branded custom installer
         run: pyinstaller --noconfirm --clean --onefile --windowed --collect-all webview --collect-submodules clr_loader --collect-submodules pythonnet --icon portable/justus.ico --name JustUs-Setup --add-data "justus.png;." portable/installer.py
       - name: Prepare installer release asset
@@ -54,10 +54,9 @@ jobs:
           Copy-Item dist/JustUs-Setup.exe JustUs-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: JustUs-Windows-Installer-and-Portable
+          name: JustUs-Windows-Installer
           path: |
             JustUs-Setup.exe
-            Down-Windows-WebView-Portable.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -67,7 +66,7 @@ jobs:
           tag_name: portable-${{ github.run_number }}
           name: JustUs Windows Portable ${{ github.run_number }}
           files: |
-            Down-Windows-WebView-Portable.zip
+            JustUs-Data.dat
             JustUs-Setup.exe
           make_latest: true
           fail_on_unmatched_files: true
@@ -78,7 +77,7 @@ jobs:
           script: |
             const tag = 'portable-${{ github.run_number }}';
             const path = 'portable/latest.json';
-            const downloadUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/download/' + tag + '/Down-Windows-WebView-Portable.zip';
+            const downloadUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/download/' + tag + '/JustUs-Data.dat';
             const installerUrl = 'https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/download/' + tag + '/JustUs-Setup.exe';
             const content = Buffer.from(JSON.stringify({ tag_name: tag, download_url: downloadUrl, installer_url: installerUrl }, null, 2) + '\n').toString('base64');
             let sha;
