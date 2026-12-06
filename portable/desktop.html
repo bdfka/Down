@@ -82,8 +82,7 @@ maximizeBtn.addEventListener('click',async()=>{
 document.getElementById('closeBtn').addEventListener('click',()=>apiCall('close'));
 function handlePortableShortcut(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();apiCall('close').catch(()=>{});return}if(e.key==='F5'||(e.ctrlKey&&e.key.toLowerCase()==='r')){e.preventDefault();const frame=document.getElementById('messengerFrame');if(frame){const current=frame.src;frame.src='about:blank';requestAnimationFrame(()=>frame.src=current)}}}
 window.addEventListener('keydown',handlePortableShortcut,true);
-const frameForKeys=document.getElementById('messengerFrame');
-frameForKeys.addEventListener('load',()=>{try{frameForKeys.contentWindow.addEventListener('keydown',handlePortableShortcut,true)}catch(_){}});const bar=document.getElementById('titlebar');let dragging=false;
+window.addEventListener('message',e=>{if(e.data?.type==='justus-portable-close')apiCall('close').catch(()=>{})});const bar=document.getElementById('titlebar');let dragging=false;
 bar.addEventListener('pointerdown',async e=>{
  if(e.target.closest('button')||e.target.closest('input,select,textarea,a'))return;
  dragging=true;
