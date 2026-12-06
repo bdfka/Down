@@ -31,7 +31,7 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action ?? "");
   const id = String(body.id ?? "");
   const secret = String(body.secret ?? "");
-  if (!["create", "inspect", "approve", "status", "cancel"].includes(action)) return reply({ error: "UNKNOWN_ACTION" }, 400);
+  if (!["create", "inspect", "approve", "status", "cancel", "consume"].includes(action)) return reply({ error: "UNKNOWN_ACTION" }, 400);
 
   try {
     if (action === "create") {
@@ -92,16 +92,23 @@ Deno.serve(async (req: Request) => {
       return reply({ status: "approved", username: profile?.username ?? "" });
     }
 
+    if (action === "consume") {
+      if (row.status !== "approved") return reply({ error: "REQUEST_NOT_APPROVED" }, 409);
+      if (row.consumed_at) return reply({ status: "consumed" });
+      const { data: consumed, error: consumeError } = await db.from("werw_qr_logins")
+        .update({ consumed_at: new Date().toISOString() })
+        .eq("id", id).eq("status", "approved").is("consumed_at", null)
+        .select("id").maybeSingle();
+      if (consumeError) throw consumeError;
+      return reply({ status: consumed ? "consumed" : "already_consumed" });
+    }
+
     if (action === "status") {
       if (row.status !== "approved") return reply({ status: row.status });
       if (row.consumed_at) return reply({ status: "consumed" });
-      const { data: claimed, error: claimError } = await db.from("werw_qr_logins")
-        .update({ consumed_at: new Date().toISOString() })
-        .eq("id", id).eq("status", "approved").is("consumed_at", null)
-        .select("token_hash").maybeSingle();
-      if (claimError) throw claimError;
-      if (!claimed?.token_hash) return reply({ status: "consumed" });
-      return reply({ status: "approved", token_hash: claimed.token_hash, type: "magiclink" });
+      if (!row.token_hash) return reply({ error: "LOGIN_TOKEN_MISSING" }, 500);
+      // Do not consume the one-time token until the client confirms verifyOtp succeeded.
+      return reply({ status: "approved", token_hash: row.token_hash, type: "magiclink" });
     }
     return reply({ error: "UNKNOWN_ACTION" }, 400);
   } catch (error) {
