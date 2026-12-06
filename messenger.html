@@ -1789,7 +1789,7 @@ setInterval(pollCurrentRemoteChat,7000);document.addEventListener('visibilitycha
 registerWerwServiceWorker();checkWerwAndroidUpdate();
 // Keep the Render web service warm while this page is open: one lightweight request every 3 minutes.
 setInterval(()=>{fetch('/',{method:'HEAD',cache:'no-store',credentials:'same-origin'}).catch(()=>{})},180000);
-if(sb){sb.auth.getSession().then(({data})=>{if(data.session)activateOnline(data.session);else{S.ses=null;S.uid=null;LS.s('down_ses','');await refreshJustUsMaintenance();app()}});sb.auth.onAuthStateChange((event,session)=>{if(session&&event!=='INITIAL_SESSION'){if(event==='TOKEN_REFRESHED'||event==='SIGNED_IN')rememberAuthSession(session);setTimeout(()=>activateOnline(session),0)}else if(event==='SIGNED_OUT'){S.ses=null;S.uid=null;LS.s('down_ses','');app()}})}
+if(sb){sb.auth.getSession().then(async({data})=>{if(data.session)activateOnline(data.session);else{S.ses=null;S.uid=null;LS.s('down_ses','');await refreshJustUsMaintenance();app()}});sb.auth.onAuthStateChange((event,session)=>{if(session&&event!=='INITIAL_SESSION'){if(event==='TOKEN_REFRESHED'||event==='SIGNED_IN')rememberAuthSession(session);setTimeout(()=>activateOnline(session),0)}else if(event==='SIGNED_OUT'){S.ses=null;S.uid=null;LS.s('down_ses','');app()}})}
 
 </script>
 </body></html>
