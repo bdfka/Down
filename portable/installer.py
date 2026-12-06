@@ -8,7 +8,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import threading
+import urllib.error
 import urllib.request
 import zipfile
 import ctypes
@@ -237,22 +239,57 @@ class InstallerApi:
             with tempfile.TemporaryDirectory(prefix="justus-setup-") as tmp:
                 tmp = Path(tmp)
                 archive_path = tmp / "justus.zip"
-                req = urllib.request.Request(url, headers={"User-Agent": "JustUs-Setup"})
-                self._progress(1, "Загрузка", "Подключаемся к серверу и загружаем файлы JustUs…")
-                with urllib.request.urlopen(req, timeout=60) as response:
-                    total = int(response.headers.get("Content-Length", "0") or 0)
-                    received = 0
-                    with archive_path.open("wb") as out:
-                        while True:
-                            chunk = response.read(1024 * 1024)
-                            if not chunk:
-                                break
-                            received += len(chunk)
-                            if received > MAX_DOWNLOAD:
-                                raise ValueError("Архив превышает допустимый размер 500 МБ")
-                            out.write(chunk)
-                            pct = min(52, 2 + received * 50 / total) if total else min(45, 2 + received / (1024*1024))
-                            self._progress(pct, "Загрузка файлов", f"Скачано {received // (1024*1024)} МБ")
+                req = urllib.request.Request(
+                    url,
+                    headers={"User-Agent": "JustUs-Setup", "Accept": "application/octet-stream"},
+                )
+                downloaded = False
+                last_error = None
+                for attempt in range(1, 4):
+                    self._progress(
+                        1, "Загрузка",
+                        f"Подключаемся к GitHub… попытка {attempt} из 3",
+                    )
+                    try:
+                        with urllib.request.urlopen(req, timeout=20) as response:
+                            total = int(response.headers.get("Content-Length", "0") or 0)
+                            received = 0
+                            with archive_path.open("wb") as out:
+                                while True:
+                                    chunk = response.read(1024 * 1024)
+                                    if not chunk:
+                                        break
+                                    received += len(chunk)
+                                    if received > MAX_DOWNLOAD:
+                                        raise ValueError("Архив превышает допустимый размер 500 МБ")
+                                    out.write(chunk)
+                                    pct = min(52, 2 + received * 50 / total) if total else min(45, 2 + received / (1024*1024))
+                                    self._progress(
+                                        pct, "Загрузка файлов",
+                                        f"Скачано {received // (1024*1024)} МБ",
+                                    )
+                        downloaded = True
+                        break
+                    except urllib.error.HTTPError as exc:
+                        last_error = exc
+                        if exc.code not in (408, 429, 500, 502, 503, 504):
+                            raise RuntimeError(
+                                f"GitHub вернул HTTP {exc.code} при скачивании файлов"
+                            ) from exc
+                    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                        last_error = exc
+                    archive_path.unlink(missing_ok=True)
+                    if attempt < 3:
+                        self._progress(
+                            1, "Повторное подключение",
+                            f"Сервер не ответил. Повторяем подключение ({attempt + 1}/3)…",
+                        )
+                        time.sleep(1)
+                if not downloaded:
+                    raise RuntimeError(
+                        "Не удалось подключиться к GitHub после 3 попыток. "
+                        f"Проверьте интернет или доступ к github.com. Причина: {last_error}"
+                    )
                 self._progress(55, "Проверка", "Проверяем архив и подготавливаем установку…")
                 stage = tmp / "unpacked"
                 stage.mkdir()
