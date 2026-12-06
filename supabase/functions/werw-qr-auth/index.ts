@@ -31,7 +31,7 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action ?? "");
   const id = String(body.id ?? "");
   const secret = String(body.secret ?? "");
-  if (!["create", "inspect", "approve", "status", "cancel", "consume"].includes(action)) return reply({ error: "UNKNOWN_ACTION" }, 400);
+  if (!["create", "inspect", "approve", "status", "cancel", "consume", "renew"].includes(action)) return reply({ error: "UNKNOWN_ACTION" }, 400);
 
   try {
     if (action === "create") {
@@ -98,6 +98,33 @@ Deno.serve(async (req: Request) => {
       if (updateError) throw updateError;
       if (!updated) return reply({ error: "REQUEST_EXPIRED_OR_USED" }, 409);
       return reply({ status: "approved", username: profile?.username ?? "" });
+    }
+
+    if (action === "renew") {
+      if (row.status !== "approved" || row.consumed_at || !row.approved_user_id) {
+        return reply({ error: "REQUEST_NOT_RENEWABLE" }, 409);
+      }
+      const { data: account, error: accountError } = await db.auth.admin.getUserById(row.approved_user_id);
+      if (accountError || !account?.user?.email) {
+        console.error("QR token renewal could not load approved account", accountError);
+        return reply({ error: "APPROVED_ACCOUNT_NOT_FOUND" }, 404);
+      }
+      const { data: profile } = await db.from("profiles").select("is_banned").eq("id", row.approved_user_id).maybeSingle();
+      if (profile?.is_banned) return reply({ error: "ACCOUNT_BANNED" }, 403);
+      const { data: linkData, error: linkError } = await db.auth.admin.generateLink({
+        type: "magiclink", email: account.user.email
+      });
+      if (linkError || !linkData?.properties?.hashed_token) {
+        console.error("QR magic link renewal failed", linkError);
+        return reply({ error: "LOGIN_TOKEN_RENEWAL_FAILED" }, 500);
+      }
+      const { data: renewed, error: renewError } = await db.from("werw_qr_logins")
+        .update({ token_hash: linkData.properties.hashed_token })
+        .eq("id", id).eq("status", "approved").is("consumed_at", null)
+        .gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
+      if (renewError) throw renewError;
+      if (!renewed) return reply({ error: "REQUEST_EXPIRED_OR_USED" }, 409);
+      return reply({ status: "approved", token_hash: linkData.properties.hashed_token, type: "magiclink" });
     }
 
     if (action === "consume") {
