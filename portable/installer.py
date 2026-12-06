@@ -95,7 +95,7 @@ function setLatest(ok,version,message){$('version').textContent=version;$('statu
 function setProgress(pct,title,message){$('bar').style.width=pct+'%';$('percent').textContent=Math.round(pct)+'%';$('statusTitle').textContent=title;$('status').textContent=message}
 function setDone(path,version){installedPath=path;ready=false;$('bar').style.width='100%';$('percent').textContent='100%';$('statusTitle').textContent='Установка завершена';$('status').textContent='JustUs '+version+' установлен. Можно запускать приложение.';$('dot').className='dot ok';$('install').disabled=false;$('install').textContent='Запустить JustUs';$('install').onclick=()=>window.pywebview.api.launch(path)}
 function setError(message){$('status').textContent=message;$('statusTitle').textContent='Не удалось завершить';$('install').disabled=false;$('install').textContent='Повторить';ready=true}
-window.addEventListener('pywebviewready',async()=>{$('path').value=await window.pywebview.api.default_path();$('drag').addEventListener('mousedown',()=>window.pywebview.api.start_drag());await window.pywebview.api.check_latest($('path').value)});
+window.addEventListener('pywebviewready',async()=>{$('path').value=await window.pywebview.api.default_path();$('path').addEventListener('change',()=>window.pywebview.api.check_latest($('path').value));$('drag').addEventListener('mousedown',()=>window.pywebview.api.start_drag());await window.pywebview.api.check_latest($('path').value)});
 </script></body></html>"""
 
 
