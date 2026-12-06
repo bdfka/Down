@@ -76,7 +76,7 @@ class WindowApi:
         manifest_url = "https://raw.githubusercontent.com/bdfka/Down/main/portable/latest.json"
         request = urllib.request.Request(
             manifest_url,
-            headers={"Accept": "application/json", "User-Agent": "Werw-Portable-Updater"},
+            headers={"Accept": "application/json", "User-Agent": "JustUs-Portable-Updater"},
         )
         with urllib.request.urlopen(request, timeout=15) as response:
             manifest = json.loads(response.read().decode("utf-8"))
@@ -112,14 +112,14 @@ class WindowApi:
             if not isinstance(version, str) or not version.startswith("portable-") or not version[9:].isdigit():
                 return {"scheduled": False, "error": "Некорректная версия"}
             install_dir = Path(sys.executable).resolve().parent
-            if not (install_dir / "Werw.exe").is_file():
-                return {"scheduled": False, "error": "Не найден Werw.exe. Распакуй Portable в отдельную папку и запусти приложение оттуда."}
+            if not (install_dir / "JustUs.exe").is_file():
+                return {"scheduled": False, "error": "Не найден JustUs.exe. Распакуй Portable в отдельную папку и запусти приложение оттуда."}
 
-            data_dir = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home()) / "Werw" / "updates"
+            data_dir = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home()) / "JustUs" / "updates"
             data_dir.mkdir(parents=True, exist_ok=True)
             work_dir = Path(tempfile.mkdtemp(prefix="werw-update-", dir=str(data_dir)))
             archive_path = work_dir / "update.zip"
-            request = urllib.request.Request(download_url, headers={"User-Agent": "Werw-Portable-Updater"})
+            request = urllib.request.Request(download_url, headers={"User-Agent": "JustUs-Portable-Updater"})
             with urllib.request.urlopen(request, timeout=90) as response, archive_path.open("wb") as out:
                 total = 0
                 while True:
@@ -161,12 +161,12 @@ class WindowApi:
             safe_extract(archive_path, stage_dir)
 
             # Some published packages contain another ZIP inside the downloaded ZIP.
-            # Unpack nested archives until the actual Werw.exe + _internal folder is found.
+            # Unpack nested archives until the actual JustUs.exe + _internal folder is found.
             for depth in range(3):
                 candidates = [stage_dir]
                 candidates.extend(p for p in stage_dir.rglob("*") if p.is_dir())
                 app_root = next((p for p in candidates
-                                 if (p / "Werw.exe").is_file() and (p / "_internal").is_dir()), None)
+                                 if (p / "JustUs.exe").is_file() and (p / "_internal").is_dir()), None)
                 if app_root:
                     break
                 nested = [p for p in stage_dir.rglob("*.zip") if p.is_file()]
@@ -184,9 +184,9 @@ class WindowApi:
             candidates = [stage_dir]
             candidates.extend(p for p in stage_dir.rglob("*") if p.is_dir())
             app_root = next((p for p in candidates
-                             if (p / "Werw.exe").is_file() and (p / "_internal").is_dir()), None)
+                             if (p / "JustUs.exe").is_file() and (p / "_internal").is_dir()), None)
             if not app_root:
-                raise ValueError("Не найден Werw.exe и папка _internal даже после распаковки вложенного ZIP")
+                raise ValueError("Не найден JustUs.exe и папка _internal даже после распаковки вложенного ZIP")
 
             # Refuse to install an archive whose embedded UI build stamp does not
             # match the release selected by the updater.
@@ -212,7 +212,7 @@ class WindowApi:
             pid = os.getpid()
             target = str(install_dir)
             stage = str(stage_dir)
-            exe = str(install_dir / "Werw.exe")
+            exe = str(install_dir / "JustUs.exe")
             script.write_text(
                 "@echo off\r\n"
                 f'powershell -NoProfile -ExecutionPolicy Bypass -Command "while(Get-Process -Id {pid} -ErrorAction SilentlyContinue){{Start-Sleep -Seconds 1}}"\r\n'
@@ -238,7 +238,7 @@ def main():
     base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     shell_path = base_dir / "desktop.html"
     window = webview.create_window(
-        "Werw",
+        "JustUs",
         str(shell_path),
         width=1440,
         height=900,
@@ -253,7 +253,7 @@ def main():
     _window = window
     # Keep WebView cookies, auth session and local preferences outside the replaceable app folder.
     app_data = Path(os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home())
-    storage_dir = app_data / "Werw" / "WebView"
+    storage_dir = app_data / "JustUs" / "WebView"
     storage_dir.mkdir(parents=True, exist_ok=True)
     webview.start(debug=False, http_server=False, private_mode=False, storage_path=str(storage_dir))
 
