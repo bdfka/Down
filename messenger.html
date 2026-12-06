@@ -625,7 +625,17 @@ html[data-werw-theme="rainbow"] .main{background:linear-gradient(135deg,rgba(255
 /* Stable media previews, native video playback and message replies */
 .m img:not(.brand-mark),.m video{display:block;max-width:min(100%,360px);max-height: min(58vh,420px);width:auto;height:auto;object-fit:contain;border-radius:14px;background:#0001;margin:4px 0 7px;}
 .m video{width:100%;aspect-ratio:16/9;object-fit:contain;}
-.m img{cursor:zoom-in;}
+.m img{cursor:zoom-in}
+#justus-image-viewer{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:64px 14px 78px;background:rgba(0,0,0,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);touch-action:pan-y}
+#justus-image-viewer.show{display:flex}
+#justus-image-viewer .jiv-image-wrap{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+#justus-image-viewer img{display:block;flex:none;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;transform-origin:center center;user-select:none;-webkit-user-drag:none;transition:transform .12s ease}
+#justus-image-viewer .jiv-top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:flex-end;gap:8px}
+#justus-image-viewer .jiv-tools{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #ffffff30;border-radius:18px;background:#171717e8;box-shadow:0 8px 30px #0006}
+#justus-image-viewer button{display:grid;place-items:center;min-width:42px;height:42px;padding:0 12px;border:1px solid #ffffff28;border-radius:13px;background:#ffffff14;color:#fff;font-size:18px;font-weight:700}
+#justus-image-viewer .jiv-scale{min-width:58px;text-align:center;color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
+#justus-image-viewer .jiv-close{font-size:25px}
+@media(max-width:480px){#justus-image-viewer{padding:58px 8px 76px}#justus-image-viewer .jiv-tools{gap:5px;padding:6px}#justus-image-viewer button{min-width:40px;height:40px}}
 .reply-composer{display:flex;align-items:center;gap:10px;flex:0 0 100%;width:100%;box-sizing:border-box;order:-1;min-width:0;padding:8px 10px;margin-bottom:2px;border:1px solid var(--gh);border-radius:13px;background:var(--gl);}
 .reply-composer-line{width:3px;align-self:stretch;border-radius:4px;background:var(--accent);flex:none;}
 .reply-composer-copy{display:flex;flex-direction:column;min-width:0;flex:1;text-align:left;}
@@ -1697,7 +1707,15 @@ document.addEventListener('touchend',e=>{if(!werwArchivePull)return;const t=e.ch
 let werwArchiveSwipe=null;
 document.addEventListener('touchstart',e=>{const row=e.target.closest('.it[data-a="open"]');if(!row||S.tab!=='chats'||$('#md')?.classList.contains('show'))return;const t=e.touches[0];werwArchiveSwipe={row,id:row.dataset.v,x:t.clientX,y:t.clientY}},{passive:true});
 document.addEventListener('touchend',e=>{if(!werwArchiveSwipe)return;const t=e.changedTouches[0],g=werwArchiveSwipe;werwArchiveSwipe=null;const dy=t.clientY-g.y,dx=t.clientX-g.x;if(dy<-65&&Math.abs(dx)<55){g.row.classList.add('archive-swipe');toggleChatArchive(g.id)}},{passive:true});
-document.addEventListener('click',e=>{const pick=e.target.closest('[data-mention-pick]');if(pick){e.preventDefault();pickMention(pick);return}});
+let justusImageZoom=1;
+function closeChatImageViewer(){const box=$('#justus-image-viewer');if(box)box.classList.remove('show');document.body.style.overflow=''}
+function setChatImageZoom(value){justusImageZoom=Math.max(.5,Math.min(4,Math.round(value*100)/100));const box=$('#justus-image-viewer'),img=box?.querySelector('img'),label=box?.querySelector('.jiv-scale');if(img)img.style.transform='scale('+justusImageZoom+')';if(label)label.textContent=Math.round(justusImageZoom*100)+'%'}
+function openChatImageViewer(url,alt='Изображение'){if(!url||url==='#')return;let box=$('#justus-image-viewer');if(!box){box=document.createElement('div');box.id='justus-image-viewer';box.innerHTML='<div class="jiv-top"><button type="button" class="jiv-close" data-image-action="close" aria-label="Закрыть">×</button></div><div class="jiv-image-wrap"><img alt=""></div><div class="jiv-tools"><button type="button" data-image-action="out" aria-label="Уменьшить">−</button><span class="jiv-scale">100%</span><button type="button" data-image-action="in" aria-label="Увеличить">+</button><button type="button" data-image-action="fit" aria-label="Вписать в экран">↺</button></div>';document.body.appendChild(box)}const img=box.querySelector('img');img.src=url;img.alt=alt;img.onload=()=>setChatImageZoom(1);img.onerror=()=>{toast('Не удалось загрузить изображение');closeChatImageViewer()};box.classList.add('show');document.body.style.overflow='hidden';setChatImageZoom(1)}
+if(!window.__justusImageViewerEvents){window.__justusImageViewerEvents=true;
+document.addEventListener('click',e=>{const imageLink=e.target.closest('.m a');if(imageLink&&imageLink.querySelector('img')){e.preventDefault();e.stopPropagation();openChatImageViewer(imageLink.href,imageLink.querySelector('img').alt);return}const action=e.target.closest('[data-image-action]');if(action){e.preventDefault();const kind=action.dataset.imageAction;if(kind==='close')closeChatImageViewer();else if(kind==='out')setChatImageZoom(justusImageZoom-.25);else if(kind==='in')setChatImageZoom(justusImageZoom+.25);else if(kind==='fit')setChatImageZoom(1);return}if(e.target.id==='justus-image-viewer')closeChatImageViewer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#justus-image-viewer')?.classList.contains('show')){e.preventDefault();closeChatImageViewer()}});
+document.addEventListener('wheel',e=>{if(!$('#justus-image-viewer')?.classList.contains('show'))return;e.preventDefault();setChatImageZoom(justusImageZoom+(e.deltaY<0?.1:-.1))},{passive:false});
+}document.addEventListener('click',e=>{const pick=e.target.closest('[data-mention-pick]');if(pick){e.preventDefault();pickMention(pick);return}});
 document.addEventListener('click',e=>{if(e.target.id==='md'){if(!e.target.classList.contains('werw-miniapp-open'))ACT.close();return}const t=e.target.closest('[data-a]');if(t&&ACT[t.dataset.a])ACT[t.dataset.a](t)});
 document.addEventListener('focusin',e=>{if(e.target?.id==='in')e.target.closest('.cmp')?.classList.add('keyboard-on')});
 document.addEventListener('focusout',e=>{if(e.target?.id==='in'){if(e.relatedTarget?.closest?.('[data-a="pickFile"]'))return;e.target.closest('.cmp')?.classList.remove('keyboard-on')}});
