@@ -29,7 +29,6 @@ class WindowApi:
         self._lock = threading.Lock()
         self._maximized = False
         self._restore_geometry = None
-        self._held_modifiers = set()
 
     def minimize(self):
         if _window is not None:
@@ -73,47 +72,6 @@ class WindowApi:
     def close(self):
         if _window is not None:
             _window.destroy()
-        return True
-
-    _KEYS = {"ESC": 0x1B, "TAB": 0x09, "ENTER": 0x0D, "BACKSPACE": 0x08,
-             "UP": 0x26, "DOWN": 0x28, "LEFT": 0x25, "RIGHT": 0x27,
-             "CTRL": 0x11, "ALT": 0x12, "SHIFT": 0x10}
-
-    def _focus_messenger(self):
-        try:
-            if _window is not None:
-                _window.evaluate_js("document.getElementById('messengerFrame')?.contentWindow?.focus()")
-        except Exception:
-            pass
-
-    def toggle_shift(self):
-        self._focus_messenger()
-        return self._toggle_modifier("SHIFT")
-
-    def _toggle_modifier(self, name):
-        if sys.platform != "win32":
-            return False
-        vk = self._KEYS[name]
-        user32 = ctypes.windll.user32
-        if name in self._held_modifiers:
-            user32.keybd_event(vk, 0, 0x0002, 0)
-            self._held_modifiers.remove(name)
-            return False
-        user32.keybd_event(vk, 0, 0, 0)
-        self._held_modifiers.add(name)
-        return True
-
-    def press_key(self, name):
-        name = str(name).upper()
-        self._focus_messenger()
-        if name in ("CTRL", "ALT", "SHIFT"):
-            return self._toggle_modifier(name)
-        if sys.platform != "win32" or name not in self._KEYS:
-            return False
-        vk = self._KEYS[name]
-        user32 = ctypes.windll.user32
-        user32.keybd_event(vk, 0, 0, 0)
-        user32.keybd_event(vk, 0, 0x0002, 0)
         return True
 
     def begin_drag(self, screen_x, screen_y):
