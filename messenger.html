@@ -509,6 +509,13 @@ html[data-werw-theme="rainbow"] .pri,html[data-werw-theme="rainbow"] .tab.on,htm
 @keyframes werwStickerPop{0%{opacity:0;transform:scale(.62) rotate(-7deg)}70%{opacity:1;transform:scale(1.07) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.werw-sticker-media{animation:none}.werw-sticker-picker-media{transition:none}}
 
+/* Let the spectrum background show through the app shell; opaque #root was hiding it. */
+html[data-werw-theme="rainbow"] body{background:radial-gradient(ellipse at 12% 0%,#ff3b9d38,transparent 38%),radial-gradient(ellipse at 88% 18%,#35d9ff35,transparent 42%),linear-gradient(135deg,#090510,#10091b 48%,#080d18)!important;background-size:260% 260%!important;animation:werwRainbowBg 11s ease-in-out infinite!important}
+html[data-werw-theme="rainbow"] #root,
+html[data-werw-theme="rainbow"] #items,
+html[data-werw-theme="rainbow"] #msgs{background:transparent!important;background-color:transparent!important}
+html[data-werw-theme="rainbow"] .list,
+html[data-werw-theme="rainbow"] .main{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 48%,rgba(150,90,255,.055)),rgba(16,9,27,.56)!important;backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%)}
 /* Keep the rainbow verification checkmark solid white in every theme. */
 .vb-rainbow .vb-check{fill:none!important;stroke:#fff!important;stroke-width:2.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
@@ -1457,7 +1464,7 @@ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;co
 document.addEventListener('contextmenu',e=>{if(e.target.id==='in'){e.preventDefault();if(!me().prem)return toast('Форматирование — с подпиской Werw+');const m=$('#cm')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'cm'}));m.innerHTML=[['**','Жирный'],['__','Курсив'],['~~','Зачёркнутый'],['`','Моно'],['||','Спойлер']].map(([t,l])=>`<button data-a="wr" data-v="${t}">${l}</button>`).join('');m.style.left=Math.min(e.clientX,innerWidth-170)+'px';m.style.top=Math.min(e.clientY,innerHeight-210)+'px';m.className='show';return}openContextMenu(e)});
 document.addEventListener('click',e=>{const m=$('#cm');if(m&&!e.target.closest('#cm'))m.className='';const x=$('#ctxmenu');if(x&&!e.target.closest('#ctxmenu'))x.remove()},true);
 window.addEventListener('werw-share',e=>{const text=String(e.detail?.text||'').trim();if(!text)return;pendingExternalShare=text;if($('#in'))insertPendingExternalShare();else toast('Пересланный текст принят. Открой чат Werw — он вставится в поле сообщения')});
-window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('werw_theme_')&&e.newValue&&S.ses&&e.key==='werw_theme_'+S.ses){const valid=['white','gray','black','blue','red','pink','yellow','orange'];if(valid.includes(e.newValue)){me().set=me().set||{};me().set.theme=e.newValue;ap()}}if(e.key==='down_db'&&e.newValue){try{DB=JSON.parse(e.newValue)}catch(x){return}if(S.ses&&!me()){ACT.out()}else if(S.ses){rItems();rMsgs()}}});
+window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('werw_theme_')&&e.newValue&&S.ses&&e.key==='werw_theme_'+S.ses){const valid=['white','gray','black','blue','red','pink','yellow','orange','rainbow'];if(valid.includes(e.newValue)){me().set=me().set||{};me().set.theme=e.newValue;ap()}}if(e.key==='down_db'&&e.newValue){try{DB=JSON.parse(e.newValue)}catch(x){return}if(S.ses&&!me()){ACT.out()}else if(S.ses){rItems();rMsgs()}}});
 if(S.ses)ensureSystemBots();app();
 setInterval(pollCurrentRemoteChat,7000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollCurrentRemoteChat()});window.addEventListener('focus',pollCurrentRemoteChat);
 registerWerwServiceWorker();checkWerwAndroidUpdate();
