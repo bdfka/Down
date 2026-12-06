@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import shutil
@@ -27,6 +28,8 @@ class WindowApi:
         self._drag_origin = None
         self._lock = threading.Lock()
         self._maximized = False
+        self._restore_geometry = None
+        self._held_modifiers = set()
 
     def minimize(self):
         if _window is not None:
@@ -37,16 +40,71 @@ class WindowApi:
         if _window is None:
             return False
         if self._maximized:
-            _window.restore()
+            if self._restore_geometry:
+                x, y, width, height = self._restore_geometry
+                _window.resize(width, height)
+                _window.move(x, y)
+            else:
+                _window.restore()
             self._maximized = False
             return False
-        _window.maximize()
+        self._restore_geometry = (*_window.get_position(), *_window.get_size())
+        if sys.platform == "win32":
+            from ctypes import wintypes
+            class RECT(ctypes.Structure):
+                _fields_ = [("left", wintypes.LONG), ("top", wintypes.LONG), ("right", wintypes.LONG), ("bottom", wintypes.LONG)]
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", RECT), ("rcWork", RECT), ("dwFlags", wintypes.DWORD)]
+            user32 = ctypes.windll.user32
+            monitor = user32.MonitorFromWindow(user32.GetForegroundWindow(), 2)
+            info = MONITORINFO()
+            info.cbSize = ctypes.sizeof(MONITORINFO)
+            if monitor and user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+                work = info.rcWork
+                _window.move(work.left, work.top)
+                _window.resize(work.right - work.left, work.bottom - work.top)
+            else:
+                _window.maximize()
+        else:
+            _window.maximize()
         self._maximized = True
         return True
 
     def close(self):
         if _window is not None:
             _window.destroy()
+        return True
+
+    _KEYS = {"ESC": 0x1B, "TAB": 0x09, "ENTER": 0x0D, "BACKSPACE": 0x08,
+             "UP": 0x26, "DOWN": 0x28, "LEFT": 0x25, "RIGHT": 0x27,
+             "CTRL": 0x11, "ALT": 0x12, "SHIFT": 0x10}
+
+    def toggle_shift(self):
+        return self._toggle_modifier("SHIFT")
+
+    def _toggle_modifier(self, name):
+        if sys.platform != "win32":
+            return False
+        vk = self._KEYS[name]
+        user32 = ctypes.windll.user32
+        if name in self._held_modifiers:
+            user32.keybd_event(vk, 0, 0x0002, 0)
+            self._held_modifiers.remove(name)
+            return False
+        user32.keybd_event(vk, 0, 0, 0)
+        self._held_modifiers.add(name)
+        return True
+
+    def press_key(self, name):
+        name = str(name).upper()
+        if name in ("CTRL", "ALT", "SHIFT"):
+            return self._toggle_modifier(name)
+        if sys.platform != "win32" or name not in self._KEYS:
+            return False
+        vk = self._KEYS[name]
+        user32 = ctypes.windll.user32
+        user32.keybd_event(vk, 0, 0, 0)
+        user32.keybd_event(vk, 0, 0x0002, 0)
         return True
 
     def begin_drag(self, screen_x, screen_y):
