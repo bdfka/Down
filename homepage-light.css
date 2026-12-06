@@ -1,0 +1,32 @@
+/* Final homepage theme override — loaded after all inline styles */
+:root{color-scheme:light!important;--bg:#f6f8fc!important;--panel:#fff!important;--muted:#667085!important;--line:#e6eaf1!important}
+html,body{background:#f6f8fc!important;color:#172033!important;min-height:100%;margin:0!important}
+body{background-image:radial-gradient(ellipse at 12% 0%,rgba(151,184,255,.18),transparent 42%),radial-gradient(ellipse at 88% 18%,rgba(201,176,255,.16),transparent 40%)!important}
+body>.wrap{width:min(1160px,calc(100% - 44px))!important;margin:0 auto!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+header{width:100vw!important;height:78px!important;margin-left:calc(50% - 50vw)!important;padding:0 max(22px,calc((100vw - 1160px)/2))!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important;background:rgba(246,248,252,.96)!important;color:#172033!important;border:0!important;border-bottom:1px solid #e6eaf1!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.brand,.brand>span:last-child{color:#172033!important;background:transparent!important;border-radius:0!important}
+.logo{background:transparent!important;box-shadow:none!important;border-radius:13px!important}
+.nav{color:#596579!important}.nav a{color:inherit!important;background:transparent!important;border-radius:0!important}
+.nav a:hover{color:#263b70!important}
+.nav .pill{background:#fff!important;color:#263b70!important;border:1px solid #dce3f0!important;border-radius:999px!important;box-shadow:0 4px 14px rgba(34,54,94,.06)!important}
+h1,.sectionhead h2,.why-head h2,.feature h3,.why-card b,.download h2,.mockname{color:#172033!important}
+h1 span{background:linear-gradient(100deg,#667eea,#7195d5 55%,#52b9c9)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+.lead,.download p{color:#667085!important}
+.eyebrow{color:#5266a4!important;background:#edf1ff!important;border:1px solid #dce4ff!important}
+.dot{background:#36b88b!important;box-shadow:0 0 12px #36b88b55!important}
+.primary{background:linear-gradient(115deg,#7187eb,#6278db)!important;color:#fff!important;box-shadow:0 10px 26px #7187eb35!important}
+.secondary{background:#fff!important;color:#344054!important;border:1px solid #dce3ef!important;box-shadow:0 5px 16px rgba(34,54,94,.06)!important}
+.note,.feature p,.why-card p,.sectionhead p,.why-head p{color:#748096!important}
+.mock{background:linear-gradient(155deg,#fff,#f4f6fb)!important;color:#172033!important;border:1px solid #e2e7f0!important;box-shadow:0 28px 75px rgba(42,57,91,.16)!important;border-radius:28px!important}
+.mocktop{border-bottom:1px solid #e8ecf3!important}.online{color:#269b77!important}
+.bubble{background:#edf1f7!important;color:#344054!important}.bubble.mine{background:linear-gradient(130deg,#7488e8,#5c76d7)!important;color:#fff!important}
+.time{color:#8993a6!important}.typing{background:#edf1f7!important}.typing i{background:#8993a6!important}
+.floatcard{background:rgba(255,255,255,.96)!important;border:1px solid #e5e9f1!important;color:#667085!important;box-shadow:0 12px 32px rgba(42,57,91,.12)!important}
+.floatcard strong{color:#263247!important}
+.features{border-top:1px solid #e6eaf1!important}
+.feature,.why-card{background:#fff!important;color:#263247!important;border:1px solid #e6eaf1!important;box-shadow:0 8px 26px rgba(42,57,91,.055)!important}
+.ico{background:#edf1ff!important;color:#6379d7!important}.why-mark{color:#6379d7!important}
+.download{background:linear-gradient(120deg,#fff,#f0f4ff)!important;color:#172033!important;border:1px solid #dfe6f5!important;box-shadow:0 12px 34px rgba(42,57,91,.07)!important;border-radius:25px!important}
+footer{background:transparent!important;color:#7a8497!important;border-top:1px solid #e6eaf1!important;border-radius:0!important;box-shadow:none!important}
+@media(max-width:800px){header{height:auto!important;min-height:70px!important;padding-top:12px!important;padding-bottom:12px!important}}
+@media(max-width:460px){body>.wrap{width:calc(100% - 30px)!important}header{padding-left:15px!important;padding-right:15px!important}}
