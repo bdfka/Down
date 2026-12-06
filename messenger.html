@@ -524,7 +524,49 @@ html[data-werw-theme="rainbow"] .main{background:linear-gradient(135deg,rgba(255
 #root.shorts-mode .rail{display:none!important}
 #root.shorts-mode .list{padding-bottom:0!important}
 #root.shorts-mode #items{padding-bottom:0!important}
-\n/* Show file attachment only while the message keyboard/input is active. */\n.cmp [data-a="pickFile"]{display:none!important}\n.cmp.keyboard-on [data-a="pickFile"]{display:inline-flex!important}\n</style></head><body><div id="bootSplash" aria-label="JustUs загружается"><div class="boot-content"><img class="boot-icon" src="/justus.png" alt=""><div class="boot-wordmark">JustUs</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
+\n/* Show file attachment only while the message keyboard/input is active. */\n.cmp [data-a="pickFile"]{display:none!important}\n.cmp.keyboard-on [data-a="pickFile"]{display:inline-flex!important}\n
+/* Compact phone layouts, including iPhone 13 mini (375px CSS width). */
+#root,.list,.main{min-width:0;min-height:0}
+.list{max-width:100%;overflow:hidden}
+.lh{min-width:0;padding:12px 9px;gap:6px}
+.lh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it{min-width:0;padding:9px 10px;gap:8px}
+.it>div:nth-child(2){min-width:0;overflow:hidden}
+.ch{min-width:0;gap:2px;padding:7px 5px}
+.ch .hd{min-width:0;overflow:hidden;gap:7px}
+.ch .hd>div{min-width:0;overflow:hidden}
+.ch .hd>div>div,.ch .hd small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch>button{flex:0 0 auto;padding:7px 5px}
+#msgs{min-width:0;padding:10px}
+.m{max-width:min(88%,520px);overflow-wrap:anywhere}
+.cmp{min-width:0;gap:3px;padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px))}
+.cmp textarea{min-width:0}
+.ov{min-height:0;min-width:0;overflow:hidden}
+#ov.show{overflow-y:auto;overscroll-behavior:contain}
+#ov .call{position:relative;box-sizing:border-box;width:min(420px,100%);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);overflow-y:auto;overscroll-behavior:contain;padding:16px 12px;border-radius:20px;background:var(--bg);border:1px solid var(--g2)}
+#ov .call h2,#ov .call p,#ov .call small{max-width:100%;overflow-wrap:anywhere}
+#ov .call video{display:block;max-width:100%;max-height:38dvh;object-fit:contain}
+#ov .call #localVideo{position:static!important;inset:auto!important;width:88px!important;max-height:72px!important;align-self:flex-end}
+#ov .call .cb{width:100%;justify-content:center;flex-wrap:wrap;gap:12px}
+#ov .call .cb button{flex:0 0 54px;width:54px;height:54px}
+#ov .call pre,#ov .call code{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:390px){
+ .rail{width:48px}
+ .rail button{width:44px}
+ .list{width:calc(100% - 48px)}
+ .lh{font-size:18px;padding:10px 7px}
+ .brand-mark{width:20px;height:20px}
+ .ch{gap:0;padding-left:3px;padding-right:3px}
+ .ch>button{padding:6px 4px}
+ .ch .hd{gap:5px}
+ .cmp button{padding:8px 6px}
+ #msgs{padding:8px;gap:7px}
+ #ov{padding-left:8px;padding-right:8px}
+ #ov .call{padding:14px 10px;gap:8px}
+ #ov .call video{max-height:32dvh}
+}
+@supports not (height:100dvh){#ov .call{max-height:calc(100vh - 40px)}}
+</style></head><body><div id="bootSplash" aria-label="JustUs загружается"><div class="boot-content"><img class="boot-icon" src="/justus.png" alt=""><div class="boot-wordmark">JustUs</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script><script>
 async function saveChannelDiscussion(){const c=DB.chats[S.cur],groupId=$('#channelDiscussionGroup')?.value||'';if(!c||c.t!=='channel'||c.ownerId!==S.uid)return toast('Только владелец канала может подключить обсуждения');if(groupId){const g=DB.chats[groupId];if(!g||g.t!=='group'||g.ownerId!==S.uid)return toast('Выбери свою группу JustUs');const {error:publicError}=await sb.from('conversations').update({is_public:true}).eq('id',groupId).eq('owner_id',S.uid);if(publicError)return toast('Не удалось открыть группу для обсуждений: '+publicError.message)}const {error}=await sb.from('conversations').update({discussion_group_id:groupId||null}).eq('id',c.id).eq('owner_id',S.uid);if(error)return toast('Не удалось подключить группу: '+error.message);c.discussionGroupId=groupId||null;ACT.close();rChat();toast(groupId?'Группа обсуждений подключена':'Группа обсуждений отключена')}
 async function openChannelDiscussion(e){const channel=DB.chats[S.cur],postId=e.dataset.v;if(!channel||channel.t!=='channel'||!postId||!S.uid)return;let groupId=channel.discussionGroupId;if(!groupId){const {data,error}=await sb.from('conversations').select('discussion_group_id').eq('id',channel.id).maybeSingle();if(error)return toast('Не удалось открыть обсуждения: '+error.message);groupId=data?.discussion_group_id||null;channel.discussionGroupId=groupId}if(!groupId)return toast('У канала пока нет группы обсуждений');const {data:g,error:groupError}=await sb.from('conversations').select('id,type,title,username,description,owner_id,avatar_path,is_verified,is_banned').eq('id',groupId).eq('type','group').maybeSingle();if(groupError||!g)return toast('Группа обсуждений недоступна');const {data:membership,error:memberReadError}=await sb.from('conversation_members').select('conversation_id').eq('conversation_id',groupId).eq('user_id',S.uid).maybeSingle();if(memberReadError)return toast('Не удалось проверить участие в группе: '+memberReadError.message);if(!membership){const {error:joinError}=await sb.from('conversation_members').insert({conversation_id:groupId,user_id:S.uid});if(joinError)return toast('Не удалось вступить в группу обсуждений: '+joinError.message)}await loadRemoteConversations();const discussion=DB.chats[groupId];if(!discussion)return toast('Не удалось загрузить группу обсуждений');const post=channel.msgs.find(m=>m.id===postId);channelDiscussionContext={groupId,postId,channelId:channel.id,postText:String(post?.t||'').slice(0,180)};S.cur=groupId;app();await loadRemoteMessages(discussion);}
