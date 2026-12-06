@@ -1,4 +1,5 @@
 {
-  "tag_name": "portable-51",
-  "download_url": "https://github.com/bdfka/Down/releases/download/portable-51/Down-Windows-WebView-Portable.zip"
+  "tag_name": "portable-60",
+  "download_url": "https://github.com/bdfka/Down/releases/download/portable-60/Down-Windows-WebView-Portable.zip",
+  "installer_url": "https://github.com/bdfka/Down/releases/download/portable-60/JustUs-Setup.exe"
 }
