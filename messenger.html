@@ -721,6 +721,22 @@ html[data-werw-theme] .m .msg-check-icon path{stroke:currentColor;stroke-width:2
 .cmp>.send-btn>svg.send-icon path{stroke:#071b10!important;fill:none!important;stroke-width:2.4!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 html[data-werw-theme="white"] .cmp>.send-btn>svg.send-icon,html[data-werw-theme="white"] .cmp>.send-btn>svg.send-icon path{stroke:#fff!important}
 html[data-werw-theme="white"] .main .ch button.bk>svg,html[data-werw-theme="white"] .main .ch button.bk>svg path{stroke:#000!important}
+
+/* Keep the chat's top and bottom bars in sync with the selected JustUs theme. */
+html[data-werw-theme] .ch,
+html[data-werw-theme] .cmp,
+html[data-werw-theme] .list-head,
+html[data-werw-theme] .rail{
+  background:var(--g1,var(--bg))!important;
+  color:var(--fg)!important;
+  border-color:var(--g2)!important;
+}
+html[data-werw-theme] .ch,
+html[data-werw-theme] .cmp{border-color:var(--g2)!important}
+html[data-werw-theme] .ch button,
+html[data-werw-theme] .cmp button,
+html[data-werw-theme] .list-head button,
+html[data-werw-theme] .rail button{color:inherit}
 </style></head><body><div id="bootSplash" aria-label="JustUs загружается"><div class="boot-content"><img class="boot-icon" src="/justus.png" alt=""><div class="boot-wordmark">JustUs</div><div id="bootStatus" class="boot-status" role="status" aria-live="polite">Соединение…</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script>
 /* Live status below the JustUs wordmark while the app initializes. */
