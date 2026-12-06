@@ -16,7 +16,7 @@ import webview
 
 APP_NAME = "JustUs"
 MANIFEST_URL = "https://raw.githubusercontent.com/bdfka/Down/main/portable/latest.json"
-ARCHIVE_NAME = "Down-Windows-WebView-Portable.zip"
+ARCHIVE_NAME = "JustUs-Data.dat"
 DEFAULT_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / APP_NAME
 MAX_DOWNLOAD = 500 * 1024 * 1024
 MAX_EXTRACTED = 1024 * 1024 * 1024
