@@ -6,6 +6,11 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -32,6 +37,10 @@ public class MainActivity extends Activity {
  private String pendingNotificationTitle,pendingNotificationBody;
  private static final String APP_URL="https://down-messenger.onrender.com/mobile.html";
  private boolean pageReady=false;
+ private boolean offlinePageShowing=false;
+ private final Handler mainHandler=new Handler(Looper.getMainLooper());
+ private final Runnable pageLoadWatchdog=()->{if(!pageReady&&!offlinePageShowing)showOfflinePage(isNetworkAvailable());};
+ private ConnectivityManager.NetworkCallback networkCallback;
  private String pendingShareText;
 
  @Override public void onCreate(Bundle state){
@@ -49,6 +58,9 @@ public class MainActivity extends Activity {
   web.addJavascriptInterface(new WebAppBridge(),"WerwNative");
   createNotificationChannel();
   web.setWebViewClient(new WebViewClient(){
+   @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){
+    if(!offlinePageShowing){pageReady=false;mainHandler.removeCallbacks(pageLoadWatchdog);mainHandler.postDelayed(pageLoadWatchdog,20000);}
+   }
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     String url=request.getUrl().toString();
     if(url.startsWith("https://github.com/bdfka/Down/releases/download/")&&url.endsWith("Down-Android.apk")){
@@ -57,7 +69,10 @@ public class MainActivity extends Activity {
     }
     return false;
    }
-   @Override public void onPageFinished(WebView view,String url){pageReady=true;deliverShare();}
+   @Override public void onPageFinished(WebView view,String url){if(!offlinePageShowing){pageReady=true;mainHandler.removeCallbacks(pageLoadWatchdog);deliverShare();}}
+   @Override public void onReceivedError(WebView view,WebResourceRequest request,android.webkit.WebResourceError error){if(request.isForMainFrame())showOfflinePage(isNetworkAvailable());}
+   @Override public void onReceivedHttpError(WebView view,WebResourceRequest request,android.webkit.WebResourceResponse response){if(request.isForMainFrame()&&response.getStatusCode()>=500)showOfflinePage(isNetworkAvailable());}
+   @SuppressWarnings("deprecation") @Override public void onReceivedError(WebView view,int errorCode,String description,String failingUrl){if(Build.VERSION.SDK_INT<23)showOfflinePage(isNetworkAvailable());}
   });
   web.setWebChromeClient(new WebChromeClient(){
    @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
@@ -89,11 +104,27 @@ public class MainActivity extends Activity {
    }
   });
   setContentView(web);
-  if(state==null)web.loadUrl(APP_URL);else web.restoreState(state);
+  registerNetworkCallback();
+  if(state==null)loadApp();else{web.restoreState(state);mainHandler.postDelayed(pageLoadWatchdog,20000);}
   receiveShare(getIntent());
  }
 
 
+ private boolean isNetworkAvailable(){
+  try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(cm==null)return false;android.net.Network active=cm.getActiveNetwork();if(active==null)return false;NetworkCapabilities caps=cm.getNetworkCapabilities(active);return caps!=null&&(caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)||caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)||caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));}catch(Exception ignored){return false;}
+ }
+ private void registerNetworkCallback(){
+  if(Build.VERSION.SDK_INT<24)return;try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(cm==null)return;networkCallback=new ConnectivityManager.NetworkCallback(){@Override public void onAvailable(Network network){runOnUiThread(()->{if(offlinePageShowing)loadApp();});}};cm.registerDefaultNetworkCallback(networkCallback);}catch(Exception ignored){}
+ }
+ private void loadApp(){if(web==null)return;offlinePageShowing=false;pageReady=false;mainHandler.removeCallbacks(pageLoadWatchdog);web.loadUrl(APP_URL);mainHandler.postDelayed(pageLoadWatchdog,20000);}
+ private void showOfflinePage(boolean internetAvailable){
+  if(web==null||offlinePageShowing)return;offlinePageShowing=true;pageReady=true;mainHandler.removeCallbacks(pageLoadWatchdog);web.loadDataWithBaseURL(APP_URL,offlineHtml(internetAvailable),"text/html","UTF-8",null);
+ }
+ private String offlineHtml(boolean internetAvailable){
+  String title=internetAvailable?"Не удаётся подключиться":"Нет подключения к интернету";
+  String subtitle=internetAvailable?"Сервер JustUs пока не отвечает. Проверь подключение и попробуй ещё раз.":"Похоже, интернет пропал. Проверь Wi-Fi или мобильную сеть — мы подождём здесь.";
+  return "<!doctype html><html lang='ru'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name='theme-color' content='#070d0b'><style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 25%,#123b2b 0,#091610 42%,#050907 100%);color:#effff5;font:16px system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}.wrap{width:min(440px,90vw);text-align:center;padding:26px 18px;animation:appear .65s cubic-bezier(.2,.8,.2,1) both}.art{width:min(280px,72vw);height:230px;margin:0 auto 18px;overflow:visible}.orbit{transform-origin:140px 112px;animation:spin 14s linear infinite}.sat{transform-origin:140px 112px;animation:spin 5s linear infinite reverse}.float{animation:float 3s ease-in-out infinite}.pulse{animation:pulse 1.8s ease-in-out infinite}.dash{stroke-dasharray:7 9;animation:dash 2.4s linear infinite}.title{font-size:clamp(23px,6vw,29px);font-weight:800;letter-spacing:-.7px;margin:0 0 9px}.sub{color:#9cb9a9;line-height:1.55;font-size:14px;margin:0 auto;max-width:330px}.retry{margin-top:24px;border:0;border-radius:14px;padding:13px 24px;background:#25d366;color:#05200f;font-weight:800;font-size:15px;box-shadow:0 8px 28px #25d36635;animation:buttonGlow 2.5s ease-in-out infinite;cursor:pointer}.retry:active{transform:scale(.97)}.foot{margin-top:18px;color:#668575;font-size:11px;letter-spacing:2px}@keyframes appear{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes float{50%{transform:translateY(-8px)}}@keyframes pulse{50%{opacity:.35;transform:scale(.92)}}@keyframes dash{to{stroke-dashoffset:-32}}@keyframes buttonGlow{50%{box-shadow:0 8px 36px #25d36670}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style></head><body><main class='wrap'><svg class='art' viewBox='0 0 280 230' fill='none' aria-label='Анимированная иллюстрация отсутствия сети'><circle class='orbit' cx='140' cy='112' r='86' stroke='#2b7550' stroke-width='1.5' stroke-dasharray='3 9'/><circle class='sat' cx='140' cy='26' r='5' fill='#55f09a'/><g class='float'><path d='M140 47c-39 0-71 32-71 71s32 71 71 71 71-32 71-71-32-71-71-71Z' fill='#0e2b1d' stroke='#28734b' stroke-width='2'/><path d='M89 107c28-26 74-26 102 0M103 125c21-19 53-19 74 0M119 143c12-10 30-10 42 0' stroke='#58d98d' stroke-width='7' stroke-linecap='round' opacity='.85'/><path d='m112 82 56 60' stroke='#ff7c83' stroke-width='8' stroke-linecap='round'/><path d='m168 82-56 60' stroke='#ff7c83' stroke-width='8' stroke-linecap='round'/><circle cx='140' cy='119' r='94' stroke='#1f5538' stroke-width='1' opacity='.5'/></g><g class='pulse'><path d='M39 54h26M52 41v26M218 164h23M229.5 152.5v23' stroke='#68e69b' stroke-width='2' stroke-linecap='round'/></g><path class='dash' d='M22 188c28-17 42-17 60 0m116 0c18-17 32-17 60 0' stroke='#3b9e67' stroke-width='2' stroke-linecap='round'/><circle cx='36' cy='105' r='3' fill='#70e8a1' class='pulse'/><circle cx='244' cy='83' r='4' fill='#70e8a1' class='pulse'/></svg><h1 class='title'>"+title+"</h1><p class='sub'>"+subtitle+"</p><button class='retry' onclick='try{WerwNative.retryConnection()}catch(e){location.reload()}'>Повторить подключение</button><div class='foot'>JUSTUS · МЫ РЯДОМ</div></main></body></html>";
+ }
  private void createNotificationChannel(){
   if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
    NotificationChannel channel=new NotificationChannel(UPDATE_CHANNEL,"Обновления JustUs",NotificationManager.IMPORTANCE_DEFAULT);
@@ -110,6 +141,7 @@ public class MainActivity extends Activity {
   manager.notify(7001,builder.build());
  }
  private class WebAppBridge{
+  @JavascriptInterface public void retryConnection(){runOnUiThread(()->loadApp());}
   @JavascriptInterface public void showNotification(String title,String body){
    runOnUiThread(()->{
     pendingNotificationTitle=title==null?"JustUs":title;pendingNotificationBody=body==null?"":body;
@@ -177,6 +209,8 @@ public class MainActivity extends Activity {
  }
 
  @Override protected void onDestroy(){
+  mainHandler.removeCallbacks(pageLoadWatchdog);
+  if(Build.VERSION.SDK_INT>=24&&networkCallback!=null){try{((ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(networkCallback);}catch(Exception ignored){}networkCallback=null;}
   if(pendingFileCallback!=null){pendingFileCallback.onReceiveValue(null);pendingFileCallback=null;}
   if(web!=null){web.destroy();web=null;}
   super.onDestroy();
