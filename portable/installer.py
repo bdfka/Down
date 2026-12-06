@@ -91,11 +91,11 @@ h1{font-size:30px;line-height:1.12;letter-spacing:-1px;margin:12px 0 9px}.lead{f
 const $=id=>document.getElementById(id);let ready=false,installedPath=null;
 async function browse(){const p=await window.pywebview.api.browse($('path').value);if(p)$('path').value=p}
 async function install(){if(!ready)return;const b=$('install');b.disabled=true;b.textContent='Установка…';await window.pywebview.api.install($('path').value,$('desktop').checked,$('taskbar').checked)}
-function setLatest(ok,version,message){$('version').textContent=version;$('status').textContent=message;$('dot').className=ok?'dot ok':'dot';$('install').disabled=false;$('install').textContent=ok?'Установить JustUs':'Повторить проверку';$('install').onclick=ok?install:()=>window.pywebview.api.check_latest();ready=ok}
+function setLatest(ok,version,message){$('version').textContent=version;$('status').textContent=message;$('dot').className=ok?'dot ok':'dot';$('install').disabled=false;$('install').textContent=ok?'Установить JustUs':'Повторить проверку';$('install').onclick=ok?install:()=>window.pywebview.api.check_latest($('path').value);ready=ok}
 function setProgress(pct,title,message){$('bar').style.width=pct+'%';$('percent').textContent=Math.round(pct)+'%';$('statusTitle').textContent=title;$('status').textContent=message}
 function setDone(path,version){installedPath=path;ready=false;$('bar').style.width='100%';$('percent').textContent='100%';$('statusTitle').textContent='Установка завершена';$('status').textContent='JustUs '+version+' установлен. Можно запускать приложение.';$('dot').className='dot ok';$('install').disabled=false;$('install').textContent='Запустить JustUs';$('install').onclick=()=>window.pywebview.api.launch(path)}
 function setError(message){$('status').textContent=message;$('statusTitle').textContent='Не удалось завершить';$('install').disabled=false;$('install').textContent='Повторить';ready=true}
-window.addEventListener('pywebviewready',async()=>{$('path').value=await window.pywebview.api.default_path();$('drag').addEventListener('mousedown',()=>window.pywebview.api.start_drag());await window.pywebview.api.check_latest()});
+window.addEventListener('pywebviewready',async()=>{$('path').value=await window.pywebview.api.default_path();$('drag').addEventListener('mousedown',()=>window.pywebview.api.start_drag());await window.pywebview.api.check_latest($('path').value)});
 </script></body></html>"""
 
 
@@ -155,21 +155,57 @@ class InstallerApi:
         except Exception:
             return None
 
-    def check_latest(self):
+    @staticmethod
+    def _latest_release():
+        # Keep release discovery and validation identical to portable/main.py.
+        manifest_url = "https://raw.githubusercontent.com/bdfka/Down/main/portable/latest.json"
+        request = urllib.request.Request(
+            manifest_url,
+            headers={"Accept": "application/json", "User-Agent": "JustUs-Portable-Updater"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            manifest = json.loads(response.read().decode("utf-8"))
+        tag = manifest.get("tag_name", "")
+        asset_url = manifest.get("download_url", "")
+        if not (isinstance(tag, str) and tag.startswith("portable-") and tag[9:].isdigit()):
+            raise ValueError("Некорректная версия в манифесте обновлений")
+        expected_url = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
+        if asset_url != expected_url:
+            raise ValueError("Некорректная ссылка на архив обновления")
+        return {"tag_name": tag}, {"browser_download_url": asset_url}
+
+    @staticmethod
+    def _version_number(version):
+        return int(version[9:]) if (
+            isinstance(version, str)
+            and version.startswith("portable-")
+            and version[9:].isdigit()
+        ) else -1
+
+    def check_latest(self, target=None):
         def work():
             try:
-                req = urllib.request.Request(MANIFEST_URL, headers={"User-Agent": "JustUs-Setup"})
-                with urllib.request.urlopen(req, timeout=20) as response:
-                    data = json.loads(response.read().decode("utf-8"))
-                tag, url = data.get("tag_name", ""), data.get("download_url", "")
-                if not (isinstance(tag, str) and tag.startswith("portable-") and tag[9:].isdigit()):
-                    raise ValueError("Некорректный номер версии в манифесте")
-                expected = f"https://github.com/bdfka/Down/releases/download/{tag}/{ARCHIVE_NAME}"
-                if url != expected:
-                    raise ValueError("Ссылка на пакет не прошла проверку")
-                self.latest = (tag, url)
-                self._js(f"setLatest(true,{json.dumps(tag,ensure_ascii=False)},{json.dumps('Найдена актуальная версия. Готово к установке.',ensure_ascii=False)})")
+                release, asset = self._latest_release()
+                latest = release["tag_name"]
+                latest_num = self._version_number(latest)
+                installed = ""
+                install_dir = Path(str(target)).expanduser() if target else DEFAULT_DIR
+                marker = install_dir / "portable-version.txt"
+                if marker.is_file():
+                    installed = marker.read_text(encoding="ascii", errors="ignore").strip()
+                current_num = self._version_number(installed)
+                self.latest = (latest, asset["browser_download_url"])
+                if current_num < 0:
+                    message = "Найдена последняя версия. Готово к установке."
+                elif latest_num > current_num:
+                    message = f"Доступно обновление: {installed} → {latest}."
+                elif latest_num == current_num:
+                    message = f"Уже установлена актуальная версия {installed}. Можно переустановить."
+                else:
+                    message = f"В папке установлена версия новее ({installed})."
+                self._js(f"setLatest(true,{json.dumps(latest,ensure_ascii=False)},{json.dumps(message,ensure_ascii=False)})")
             except Exception as exc:
+                self.latest = None
                 self._js(f"setLatest(false,'Версия недоступна',{json.dumps('Не удалось проверить обновления: '+str(exc),ensure_ascii=False)})")
         threading.Thread(target=work, daemon=True).start()
         return True
