@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
 
 
  private boolean isNetworkAvailable(){
-  try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(cm==null)return false;android.net.Network active=cm.getActiveNetwork();if(active==null)return false;NetworkCapabilities caps=cm.getNetworkCapabilities(active);return caps!=null&&(caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)||caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)||caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)||caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));}catch(Exception ignored){return false;}
+  try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(cm==null)return false;android.net.Network active=cm.getActiveNetwork();if(active==null)return false;NetworkCapabilities caps=cm.getNetworkCapabilities(active);return caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);}catch(Exception ignored){return false;}
  }
  private void registerNetworkCallback(){
   if(Build.VERSION.SDK_INT<24)return;try{ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(cm==null)return;networkCallback=new ConnectivityManager.NetworkCallback(){@Override public void onAvailable(Network network){runOnUiThread(()->{if(offlinePageShowing)loadApp();});}};cm.registerDefaultNetworkCallback(networkCallback);}catch(Exception ignored){}
