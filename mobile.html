@@ -719,7 +719,21 @@ html[data-werw-theme="rainbow"] .main{background:linear-gradient(135deg,rgba(255
     }
   },12000);
 })();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script><script>
+</script><script id="justusSupabaseLib" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script>
+/* Retry Supabase from an independent CDN if the primary request stalls or fails. */
+(function(){
+  var lib=document.getElementById("justusSupabaseLib");
+  if(!lib)return;
+  var fallbackUsed=false;
+  function fallback(){
+    if(window.supabase||fallbackUsed)return;
+    fallbackUsed=true;
+    lib.src="https://unpkg.com/@supabase/supabase-js@2.57.4/dist/umd/supabase.js";
+  }
+  lib.addEventListener("error",fallback);
+  setTimeout(fallback,4500);
+})();
+</script><script>
 async function saveChannelDiscussion(){const c=DB.chats[S.cur],groupId=$('#channelDiscussionGroup')?.value||'';if(!c||c.t!=='channel'||c.ownerId!==S.uid)return toast('Только владелец канала может подключить обсуждения');if(groupId){const g=DB.chats[groupId];if(!g||g.t!=='group'||g.ownerId!==S.uid)return toast('Выбери свою группу JustUs');const {error:publicError}=await sb.from('conversations').update({is_public:true}).eq('id',groupId).eq('owner_id',S.uid);if(publicError)return toast('Не удалось открыть группу для обсуждений: '+publicError.message)}const {error}=await sb.from('conversations').update({discussion_group_id:groupId||null}).eq('id',c.id).eq('owner_id',S.uid);if(error)return toast('Не удалось подключить группу: '+error.message);c.discussionGroupId=groupId||null;ACT.close();rChat();toast(groupId?'Группа обсуждений подключена':'Группа обсуждений отключена')}
 async function openChannelDiscussion(e){const channel=DB.chats[S.cur],postId=e.dataset.v;if(!channel||channel.t!=='channel'||!postId||!S.uid)return;let groupId=channel.discussionGroupId;if(!groupId){const {data,error}=await sb.from('conversations').select('discussion_group_id').eq('id',channel.id).maybeSingle();if(error)return toast('Не удалось открыть обсуждения: '+error.message);groupId=data?.discussion_group_id||null;channel.discussionGroupId=groupId}if(!groupId)return toast('У канала пока нет группы обсуждений');const {data:g,error:groupError}=await sb.from('conversations').select('id,type,title,username,description,owner_id,avatar_path,is_verified,is_banned').eq('id',groupId).eq('type','group').maybeSingle();if(groupError||!g)return toast('Группа обсуждений недоступна');const {data:membership,error:memberReadError}=await sb.from('conversation_members').select('conversation_id').eq('conversation_id',groupId).eq('user_id',S.uid).maybeSingle();if(memberReadError)return toast('Не удалось проверить участие в группе: '+memberReadError.message);if(!membership){const {error:joinError}=await sb.from('conversation_members').insert({conversation_id:groupId,user_id:S.uid});if(joinError)return toast('Не удалось вступить в группу обсуждений: '+joinError.message)}await loadRemoteConversations();const discussion=DB.chats[groupId];if(!discussion)return toast('Не удалось загрузить группу обсуждений');const post=channel.msgs.find(m=>m.id===postId);channelDiscussionContext={groupId,postId,channelId:channel.id,postText:String(post?.t||'').slice(0,180)};S.cur=groupId;app();await loadRemoteMessages(discussion);}
 
