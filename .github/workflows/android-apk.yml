@@ -1,8 +1,8 @@
-name: Build Down Android APK
+name: Build JustUs Android APK
 on:
  push:
   branches: [main]
-  paths: ["android/**", "mobile.html", "brand-icon.webp.b64", ".github/workflows/android-apk.yml"]
+  paths: ["android/**", "mobile.html", "justus.png", ".github/workflows/android-apk.yml"]
  workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -14,9 +14,9 @@ jobs:
      with: { distribution: temurin, java-version: '17' }
    - uses: gradle/actions/setup-gradle@v4
      with: { gradle-version: '8.9' }
-   - name: Prepare Werw launcher icon
+   - name: Verify JustUs launcher icon
      run: |
-      python -c "import base64,pathlib; p=pathlib.Path('android/app/src/main/res/drawable'); p.mkdir(parents=True,exist_ok=True); (p/'werw_icon.webp').write_bytes(base64.b64decode(pathlib.Path('brand-icon.webp.b64').read_text()))"
+      test -f android/app/src/main/res/drawable-nodpi/justus.png
    - name: Build APK
      working-directory: android
      run: gradle --no-daemon assembleDebug
@@ -28,7 +28,7 @@ jobs:
      uses: softprops/action-gh-release@v2
      with:
       tag_name: android-latest
-      name: Down Android
+      name: JustUs Android
       files: Down-Android.apk
       overwrite_files: true
       make_latest: false
