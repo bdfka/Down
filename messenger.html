@@ -485,14 +485,22 @@ html[data-werw-theme] input[type="checkbox"]::before{content:none!important;disp
 @keyframes bdfkaNickShimmer{0%{background-position:100% 50%}50%{background-position:0 50%}100%{background-position:100% 50%}}
 
 /* Verification marks keep their own colors and never inherit the selected theme. */
-.vb{color:#3185e8!important;fill:#3185e8!important;flex:none}
-.vb-rainbow{color:initial!important;fill:initial!important}
+.vb{color:var(--accent)!important;fill:var(--accent)!important;flex:none}
+.vb-rainbow{color:initial!important;fill:initial!important;stroke:none!important;border:0!important;outline:0!important;filter:none!important}
+.vb-rainbow polygon{stroke:none!important;stroke-width:0!important}
 
 /* Exclusive animated rainbow theme for @bdfka */
 html[data-werw-theme="rainbow"] body{background:radial-gradient(ellipse at 12% 0%,#ff3b9d22,transparent 38%),radial-gradient(ellipse at 88% 18%,#35d9ff20,transparent 42%),linear-gradient(135deg,#090510,#10091b 48%,#080d18)!important;background-size:180% 180%;animation:werwRainbowBg 16s ease infinite}
 html[data-werw-theme="rainbow"] .pri,html[data-werw-theme="rainbow"] .tab.on,html[data-werw-theme="rainbow"] .rail .on,html[data-werw-theme="rainbow"] .it.on{background:linear-gradient(110deg,#ff4b9b,#ff9b43,#f4d94e,#42d99a,#38bfff,#a66bff)!important;color:#160b20!important;border-color:transparent!important}
 html[data-werw-theme="rainbow"] .card,html[data-werw-theme="rainbow"] .list,html[data-werw-theme="rainbow"] .main,html[data-werw-theme="rainbow"] .rail,html[data-werw-theme="rainbow"] .tp{border-color:#b56cff44}
 @keyframes werwRainbowBg{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+/* Rainbow Liquid Glass: animated spectrum under a layered translucent glass surface */
+html[data-werw-theme="rainbow"] body{background-size:260% 260%;animation:werwRainbowBg 11s ease-in-out infinite}
+html[data-werw-theme="rainbow"] .card,html[data-werw-theme="rainbow"] #cm,html[data-werw-theme="rainbow"] .rail,html[data-werw-theme="rainbow"] .list,html[data-werw-theme="rainbow"] .main,html[data-werw-theme="rainbow"] .tp,html[data-werw-theme="rainbow"] .ch,html[data-werw-theme="rainbow"] .cmp,html[data-werw-theme="rainbow"] .ep,html[data-werw-theme="rainbow"] .ro,html[data-werw-theme="rainbow"] .ov>div{background:linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 42%,rgba(150,90,255,.075)),color-mix(in srgb,#160d25 66%,transparent)!important;-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);border:1px solid rgba(255,255,255,.17)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.035),0 12px 42px rgba(0,0,0,.24),0 0 24px rgba(180,90,255,.07)}
+html[data-werw-theme="rainbow"] .m{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.035) 55%,rgba(180,90,255,.1))!important;-webkit-backdrop-filter:blur(22px) saturate(185%);backdrop-filter:blur(22px) saturate(185%);border:1px solid rgba(255,255,255,.16)!important}
+html[data-werw-theme="rainbow"] .pri,html[data-werw-theme="rainbow"] .tab.on,html[data-werw-theme="rainbow"] .rail .on,html[data-werw-theme="rainbow"] .it.on{background-size:240% 240%!important;animation:werwRainbowButton 7s linear infinite}
+@keyframes werwRainbowButton{0%{background-position:0% 50%}100%{background-position:100% 50%}}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script><script>
 async function saveChannelDiscussion(){const c=DB.chats[S.cur],groupId=$('#channelDiscussionGroup')?.value||'';if(!c||c.t!=='channel'||c.ownerId!==S.uid)return toast('Только владелец канала может подключить обсуждения');if(groupId){const g=DB.chats[groupId];if(!g||g.t!=='group'||g.ownerId!==S.uid)return toast('Выбери свою группу Werw');const {error:publicError}=await sb.from('conversations').update({is_public:true}).eq('id',groupId).eq('owner_id',S.uid);if(publicError)return toast('Не удалось открыть группу для обсуждений: '+publicError.message)}const {error}=await sb.from('conversations').update({discussion_group_id:groupId||null}).eq('id',c.id).eq('owner_id',S.uid);if(error)return toast('Не удалось подключить группу: '+error.message);c.discussionGroupId=groupId||null;ACT.close();rChat();toast(groupId?'Группа обсуждений подключена':'Группа обсуждений отключена')}
