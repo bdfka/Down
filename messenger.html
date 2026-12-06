@@ -1280,7 +1280,7 @@ return`<div class="m ${mine?'me':''}" data-mi="${idx}">${pinned?'<small class="m
 function rMsgs(){
  const c=DB.chats[S.cur],e=$('#msgs');if(!c||!e)return;
  const cut=Number(chatPref(c.id).clearedAt||0),visible=c.msgs.map((m,idx)=>({m,idx})).filter(x=>x.m.k==='cardgift'||(x.m.ts||0)>cut);
- const signature=x=>JSON.stringify([x.m.id||'local:'+x.idx,x.m.t,x.m.k,x.m.replyToId,x.m.fileUrl,x.m.mimeType,x.m.fileName]);
+ const signature=x=>JSON.stringify([x.m.id||'local:'+x.idx,x.m.t,x.m.k,x.m.replyToId,x.m.fileUrl,x.m.mimeType,x.m.fileName,c.t==='dm'&&c.hasOtherMember?1:0,c.t==='dm'?(c.otherReadAt||0):0]);
  const nextSignatures=visible.map(signature),previous=e._werwRendered||[],samePrefix=previous.length<=nextSignatures.length&&previous.every((v,i)=>v===nextSignatures[i]);
  if(samePrefix&&previous.length===nextSignatures.length)return;
  const appendOnly=samePrefix&&previous.length>0&&nextSignatures.length>previous.length;
