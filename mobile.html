@@ -504,6 +504,19 @@ html[data-werw-theme] .auth .logo,html[data-werw-theme] .auth>small{color:var(--
 html[data-werw-theme] .auth :is(.tabs button,.tabs button.on){border-color:var(--g2)!important;color:var(--fg)!important}
 html[data-werw-theme] .auth .tabs button.on{background:var(--accent)!important;color:var(--bg)!important}
 
+/* Dark-theme contrast: message replies, attachments and inline SVG actions. */
+html[data-werw-theme]:not([data-werw-theme="white"]) .m{color:var(--fg)!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m.me{color:var(--bg)!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m :is(.message-reply-preview,.message-reply-preview b,.message-reply-preview span){color:inherit!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m a:not(.inline-link){color:inherit!important;text-decoration-color:currentColor}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m :is(button,svg){color:inherit}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m svg [stroke="#000"],html[data-werw-theme]:not([data-werw-theme="white"]) .m svg [stroke="#000000"],html[data-werw-theme]:not([data-werw-theme="white"]) .m svg [stroke="black"]{stroke:currentColor!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m svg [fill="#000"],html[data-werw-theme]:not([data-werw-theme="white"]) .m svg [fill="#000000"],html[data-werw-theme]:not([data-werw-theme="white"]) .m svg [fill="black"]{fill:currentColor!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m .message-reply-preview{background:color-mix(in srgb,currentColor 10%,transparent)!important;border-color:currentColor!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m .message-reply-preview b{opacity:.9}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m .voice-wave-track i{background:currentColor!important}
+html[data-werw-theme]:not([data-werw-theme="white"]) .m .msg-check{color:currentColor!important}
+
 /* Theme controls: keep ordinary actions outlined and checkboxes crisp. */
 html[data-werw-theme] button:not(.pri):not(.send-btn){background:transparent!important;background-image:none!important;box-shadow:none!important}
 html[data-werw-theme] :is(.rail button.on,.music-bottom-nav button.on,.tabs .on,.tp button.on,.ab .on,.shorts-head-actions button.on){background:var(--accent-soft)!important;color:var(--accent)!important;border-color:var(--accent)!important}
