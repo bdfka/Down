@@ -29,6 +29,30 @@ class WindowApi:
         self._lock = threading.Lock()
         self._maximized = False
         self._restore_geometry = None
+        self._notification_notifiers = []
+
+    def show_notification(self, title, body, tag=None):
+        """Show an incoming JustUs message in the Windows notification area."""
+        if sys.platform != "win32":
+            return {"shown": False, "error": "Системные уведомления поддерживаются в Windows"}
+        try:
+            from win10toast import ToastNotifier
+            notifier = ToastNotifier()
+            icon_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+            icon_path = icon_root / "justus.png"
+            self._notification_notifiers.append(notifier)
+            # Keep notifier objects alive while their worker threads display toasts.
+            self._notification_notifiers = self._notification_notifiers[-12:]
+            shown = notifier.show_toast(
+                str(title or "JustUs")[:120],
+                str(body or "")[:500],
+                icon_path=str(icon_path) if icon_path.is_file() else None,
+                duration=6,
+                threaded=True,
+            )
+            return {"shown": bool(shown)}
+        except Exception as exc:
+            return {"shown": False, "error": str(exc)}
 
     def minimize(self):
         if _window is not None:
