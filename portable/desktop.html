@@ -90,7 +90,7 @@ bar.addEventListener('dblclick',async e=>{
  if(e.target.closest('button'))return;
  try{const maximized=await apiCall('toggle_maximize');if(maximized===true){maximizeBtn.textContent='❐';maximizeBtn.title='Восстановить'}else if(maximized===false){maximizeBtn.textContent='□';maximizeBtn.title='Развернуть'}}catch(error){console.error(error)}
 });
-bar.addEventListener('pointermove',async e=>{if(dragging){try{const api=await apiReady;api.move_drag(e.screenX,e.screenY)}catch(error){console.error(error)}}});
+window.addEventListener('pointermove',async e=>{if(dragging){try{const api=await apiReady;api.move_drag(e.screenX,e.screenY)}catch(error){console.error(error)}}});
 const stopDrag=async()=>{dragging=false;try{const api=await apiReady;api.end_drag()}catch(error){console.error(error)}};
 bar.addEventListener('pointerup',stopDrag);
 bar.addEventListener('pointercancel',stopDrag);
