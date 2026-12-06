@@ -1117,9 +1117,13 @@ function rMsgs(){
  }else{
   let lastDay='';e.innerHTML=visible.map(x=>{const day=formatDay(x.m.ts),html=makeMarkup(x,lastDay);lastDay=day.key;return html}).join('');e.dataset.lastDay=lastDay;
  }
- e._werwRendered=nextSignatures;chatScrollTail[c.id]=tail;
- if(follow){requestAnimationFrame(()=>{if(S.cur===c.id&&$('#msgs')===e)e.scrollTo({top:e.scrollHeight,behavior:'smooth'})})}
- else if(!appendOnly)e.scrollTop=oldTop+(e.scrollHeight-oldHeight>0?0:0);
+ e._werwRendered=nextSignatures;
+ requestAnimationFrame(()=>{
+  if(S.cur!==c.id||$('#msgs')!==e)return;
+  if(wasAtBottom){e.scrollTop=e.scrollHeight;return}
+  if(!appendOnly&&anchorId){const index=c.msgs.findIndex((m,i)=>(m.id||'local:'+i)===anchorId),node=index>=0?e.querySelector('.m[data-mi="'+index+'"]'):null;if(node){e.scrollTop+=node.getBoundingClientRect().top-e.getBoundingClientRect().top-anchorOffset;return}}
+  e.scrollTop=oldTop;
+ });
 }
 function chatThemeStyle(id){const p=chatPref(id),themes={classic:{bg:'var(--bg)',incoming:'#06150b',outgoing:'#25d366'},forest:{bg:'#06150b',incoming:'#0d542b',outgoing:'#1b7a46'},ocean:{bg:'#061521',incoming:'#0d3148',outgoing:'#087ea4'},violet:{bg:'#120d1b',incoming:'#2b1d3d',outgoing:'#6841a5'},sunset:{bg:'#1b100b',incoming:'#442315',outgoing:'#b85c2a'}},t=themes[p.theme]||themes.classic,bg=p.background&&p.background!=='default'&&/^#[0-9a-f]{6}$/i.test(p.background)?p.background:t.bg;return 'background:'+bg+';--chat-bubble-bg:'+t.incoming+';--chat-bubble-me:'+t.outgoing}
 function pinDoodle(size=18){return '<svg class="pin-doodle-svg" width="'+size+'" height="'+size+'" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M9 4.5c2.8 1.2 7.2 1.2 10 0l-.9 6.1 3.2 3.4c.4.4.1 1.1-.5 1.1H7.2c-.6 0-.9-.7-.5-1.1l3.2-3.4L9 4.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 15.2v8.1M11.5 5.3c1.4.5 3.6.5 5 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7.1 14.8c1.8.8 3.8 1.2 6.9 1.2 2.8 0 5-.4 6.9-1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></svg>'}
@@ -1127,13 +1131,13 @@ function pinnedMessageHeader(c){const ids=chatPref(c.id).pinnedMessages||[];if(!
 function botCommandList(){const c=DB.chats[S.cur];if(!c||!isb(c))return[];const botUser=other(c),base=botUser.u==='botfather'?['/start','/help','/miniapp','/newbot','/mybots','/editbot','/delbot','/addusername','/usernames','/confirmusername','/cancel','/maxcard']:['/start','/help','/miniapp'];let custom={};try{const cfg=JSON.parse(botUser.code||'{}');custom=cfg.commands&&typeof cfg.commands==='object'?cfg.commands:{}}catch(_){}return [...new Set([...base,...Object.keys(custom).filter(x=>/^\/[a-z0-9_]{1,32}$/i.test(x))])].sort((a,b)=>a.localeCompare(b))}
 function renderMentionHints(){
  const box=$('#mentionHints'),input=$('#in'),c=DB.chats[S.cur];if(!box||!input||!c)return;
- const pos=input.selectionStart??input.value.length,before=input.value.slice(0,pos),match=before.match(/(^|\\s)([@#])([\\p{L}\\p{N}_]{0,24})$/u);
+ const pos=input.selectionStart??input.value.length,before=input.value.slice(0,pos),match=before.match(/(^|\s)([@#])([\p{L}\p{N}_]{0,24})$/u);
  if(!match){box.innerHTML='';box.classList.remove('show');return}
  const kind=match[2],prefix=match[3].toLowerCase(),items=[];
  if(kind==='@'){
   for(const [key,user] of Object.entries(DB.users||{})){const username=String(user?.u||key).replace(/^@/,'');if(username&&username.toLowerCase().startsWith(prefix)&&username.toLowerCase()!==String(me()?.u||'').toLowerCase())items.push({value:username,label:user?.name||username,sub:'@'+username})}
  }else{
-  const tags=new Map();for(const msg of (c.msgs||[]).slice(-250)){for(const tag of String(msg.t||'').matchAll(/#([\\p{L}\\p{N}_]{2,30})/gu)){const v=tag[1];tags.set(v.toLowerCase(),v)}}
+  const tags=new Map();for(const msg of (c.msgs||[]).slice(-250)){for(const tag of String(msg.t||'').matchAll(/#([\p{L}\p{N}_]{2,30})/gu)){const v=tag[1];tags.set(v.toLowerCase(),v)}}
   for(const value of tags.values())if(value.toLowerCase().startsWith(prefix))items.push({value,label:'#'+value,sub:'Хэштег'})
   if(prefix&&!items.some(x=>x.value.toLowerCase()===prefix))items.unshift({value:prefix,label:'#'+prefix,sub:'Создать хэштег'})
  }
@@ -1143,7 +1147,7 @@ function renderMentionHints(){
 }
 function pickMention(button){
  const input=$('#in'),box=$('#mentionHints');if(!input)return;
- const pos=input.selectionStart??input.value.length,before=input.value.slice(0,pos),match=before.match(/(^|\\s)([@#])([\\p{L}\\p{N}_]{0,24})$/u);if(!match)return;
+ const pos=input.selectionStart??input.value.length,before=input.value.slice(0,pos),match=before.match(/(^|\s)([@#])([\p{L}\p{N}_]{0,24})$/u);if(!match)return;
  const start=pos-match[0].length,value=button.dataset.mentionKind+button.dataset.mentionPick+' ';
  input.setRangeText(value,start,pos,'end');input.focus();renderMentionHints();
 }
@@ -1216,7 +1220,7 @@ else if(k==='justus'){
  else if(t==='/support'){r='Напиши в @support — команда JustUs поможет.'}
  else r='Я официальный бот JustUs. Напиши /help, чтобы увидеть команды.';
 }
-else if(b?.bot&&(b.own||b.systemManaged)){let cfg={};try{cfg=JSON.parse(b.code||'{}')}catch(e){}const command=t.split(/\\s+/)[0],commands=cfg.commands||{};r=Object.prototype.hasOwnProperty.call(commands,command)?String(commands[command]).replaceAll('{text}',t.slice(command.length).trim()).replaceAll('{user}',S.ses):String(cfg.fallback||'Неизвестная команда. Напиши /help.').replaceAll('{text}',t).replaceAll('{user}',S.ses);if(b.miniapp&&(command==='/miniapp'||(k==='casino'&&(command==='/start'||command==='/casino')))){r='🎰 Открой Casino кнопкой ниже.';c.pendingMiniapp=b.miniapp}}
+else if(b?.bot&&(b.own||b.systemManaged)){let cfg={};try{cfg=JSON.parse(b.code||'{}')}catch(e){}const command=t.split(/\s+/)[0],commands=cfg.commands||{};r=Object.prototype.hasOwnProperty.call(commands,command)?String(commands[command]).replaceAll('{text}',t.slice(command.length).trim()).replaceAll('{user}',S.ses):String(cfg.fallback||'Неизвестная команда. Напиши /help.').replaceAll('{text}',t).replaceAll('{user}',S.ses);if(b.miniapp&&(command==='/miniapp'||(k==='casino'&&(command==='/start'||command==='/casino')))){r='🎰 Открой Casino кнопкой ниже.';c.pendingMiniapp=b.miniapp}}
 else if(k==='support'){if(t==='/miniapp'||t==='/start'){r='🛟 Открой веб-панель поддержки.';c.pendingMiniapp='https://down-messenger.onrender.com/bot-miniapp.html?bot=support'}else if(S.uid){const {data:admin}=await sb.from('profiles').select('id').eq('username','bdfka').maybeSingle();if(!admin)r='Не удалось найти аккаунт поддержки @bdfka.';else{let {data:ticket}=await sb.from('support_tickets').select('id').eq('user_id',S.uid).eq('status','open').order('created_at',{ascending:false}).limit(1).maybeSingle();if(!ticket){const {data:newTicket,error:te}=await sb.from('support_tickets').insert({user_id:S.uid,assigned_admin_id:admin.id,subject:'Поддержка @'+S.ses}).select('id').single();if(te)r='Не удалось создать обращение: '+te.message;else ticket=newTicket}if(ticket){const {error:meErr}=await sb.from('support_messages').insert({ticket_id:ticket.id,sender_id:S.uid,body:t});if(meErr)r='Не удалось отправить обращение: '+meErr.message;else{c.supportTicketId=ticket.id;r='✅ Обращение отправлено @bdfka. Ответ появится в поддержке.'}}}}else{DB.reports.push({f:S.ses,to:'@bdfka · support',t,ts:Date.now()});r='✅ Обращение записано для @bdfka.'}}
 else if(k==='shop'){if(t==='/miniapp'||t==='/start'||t==='/shop'){r='🛍️ Открой веб-магазин JustUs кнопкой ниже.';c.pendingMiniapp='https://down-messenger.onrender.com/shop.html'}else if(t==='/cards'){await cards();r='Открыл твою коллекцию.'}else r='Команды: /shop — веб-магазин, /cards — моя коллекция'}
 else if(k==='stickers'){if(t==='/miniapp'||t==='/start'||t==='/stickers'){r='🎨 Открой веб-студию стикеров JustUs кнопкой ниже.';c.pendingMiniapp='https://down-messenger.onrender.com/stickers.html'}else r='Команды: /stickers — веб-студия наборов. Открой панель стикеров у поля ввода, чтобы отправлять их.'}
@@ -1336,7 +1340,7 @@ async function refreshGiveawayData(){
 }
 function giveawayPrizeText(p){const a=[];if(Number(p.coins)>0)a.push(Number(p.coins).toLocaleString('ru-RU')+' Монет');if(Number(p.premium_days)>0)a.push('JustUs+ · '+Number(p.premium_days)+' дн.');return a.join(' + ')||'Приз'}
 function giveawayMessageMarkup(id){
- const raw=String(id||'').trim(),match=raw.match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i),key=match?match[0]:raw.replace(/^(?:giveaway|gw|#)[:|\\s]+/i,'').trim();
+ const raw=String(id||'').trim(),match=raw.match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i),key=match?match[0]:raw.replace(/^(?:giveaway|gw|#)[:|\s]+/i,'').trim();
  const g=giveawayCache.get(key)||giveawayCache.get(raw);if(!g)return '<article class="werw-giveaway"><div class="gw-cover"><b>WERW GIVEAWAY</b></div><div class="gw-body">Загружаем розыгрыш…</div></article>';
  const end=new Date(g.ends_at),finished=g.status==='finished',date=end.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric',year:'2-digit'});
  const prizes=(g.prizes||[]).slice().sort((a,b)=>Number(a.place)-Number(b.place)).map(p=>'<div class="gw-prize"><b>'+p.place+' место</b><span>'+esc(giveawayPrizeText(p))+'</span></div>').join('');
