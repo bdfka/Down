@@ -552,6 +552,9 @@ html[data-werw-theme="rainbow"] .pri,html[data-werw-theme="rainbow"] .tab.on,htm
 
 /* Keep the rainbow verification checkmark solid white in every theme. */
 .vb-rainbow .vb-check{fill:none!important;stroke:#fff!important;stroke-width:1.65!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important}
+
+/* Keep the floating five-tab dock; remove the older full-width rail underneath it. */
+@media(max-width:760px){.music-bottom-nav{display:flex!important}.rail{display:none!important}}
 </style></head><body><div id="bootSplash" aria-label="Werw загружается"><div class="boot-content"><img class="boot-icon" src="/werw-icon.svg" alt=""><div class="boot-wordmark">Werw</div></div></div><div id="root"></div><div id="md" class="ov"></div><div id="ov" class="ov"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script><script>
 async function saveChannelDiscussion(){const c=DB.chats[S.cur],groupId=$('#channelDiscussionGroup')?.value||'';if(!c||c.t!=='channel'||c.ownerId!==S.uid)return toast('Только владелец канала может подключить обсуждения');if(groupId){const g=DB.chats[groupId];if(!g||g.t!=='group'||g.ownerId!==S.uid)return toast('Выбери свою группу Werw');const {error:publicError}=await sb.from('conversations').update({is_public:true}).eq('id',groupId).eq('owner_id',S.uid);if(publicError)return toast('Не удалось открыть группу для обсуждений: '+publicError.message)}const {error}=await sb.from('conversations').update({discussion_group_id:groupId||null}).eq('id',c.id).eq('owner_id',S.uid);if(error)return toast('Не удалось подключить группу: '+error.message);c.discussionGroupId=groupId||null;ACT.close();rChat();toast(groupId?'Группа обсуждений подключена':'Группа обсуждений отключена')}
