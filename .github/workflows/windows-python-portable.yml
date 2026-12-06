@@ -7,6 +7,7 @@ on:
       - "portable/main.py"
       - "portable/desktop.html"
       - "portable/requirements.txt"
+      - "portable/JustUs-Setup.iss"
       - "justus.png"
       - ".github/workflows/windows-python-portable.yml"
   workflow_dispatch:
