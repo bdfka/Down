@@ -347,16 +347,24 @@ def main():
             html = HTML.replace("__LOGO__", "data:image/png;base64," + encoded)
         else:
             html = HTML.replace("__LOGO__", "")
+        # Avoid WebView2 NavigateToString: it can fail with E_INVALIDARG for
+        # large inline documents/data URIs. Load the same UI from a local file.
+        app_data = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "JustUs"
+        app_data.mkdir(parents=True, exist_ok=True)
+        ui_file = app_data / "installer-ui.html"
+        ui_file.write_text(html, encoding="utf-8")
+        logging.info("Installer UI written to %s (%s UTF-8 bytes)", ui_file, ui_file.stat().st_size)
+
         api = InstallerApi()
         window = webview.create_window(
-            "JustUs Setup", html=html, js_api=api, width=940, height=760,
-            min_size=(680, 650), resizable=True, frameless=True,
-            background_color="#080b12", easy_drag=False,
+            "JustUs Setup", url=ui_file.resolve().as_uri(), js_api=api,
+            width=940, height=760, min_size=(680, 650), resizable=True,
+            frameless=True, background_color="#080b12", easy_drag=False,
         )
         api.window = window
         webview.start(
             debug=False, http_server=False, gui="edgechromium",
-            storage_path=str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "JustUs" / "WebView2"),
+            storage_path=str(app_data / "WebView2"),
         )
     except Exception as exc:
         logging.exception("Installer startup failed")
