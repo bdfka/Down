@@ -42,7 +42,7 @@ jobs:
       - name: Build portable app
         run: pyinstaller --noconfirm --clean --onedir --windowed --icon portable/justus.ico --name JustUs --add-data "portable/desktop.html;." --add-data "portable/portable-version.txt;." --add-data "justus.png;." portable/main.py
       - name: Package portable folder
-        run: Compress-Archive -Path dist/Werw/* -DestinationPath Down-Windows-WebView-Portable.zip
+        run: Compress-Archive -Path dist/JustUs/* -DestinationPath Down-Windows-WebView-Portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Down-Windows-WebView-Portable
