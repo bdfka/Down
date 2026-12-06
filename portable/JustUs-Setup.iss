@@ -4,7 +4,7 @@
 #define MyAppExeName "JustUs.exe"
 
 [Setup]
-AppId={{B1E4D9C2-2A67-4C6D-9F3A-JustUs2026}}
+AppId={{B1E4D9C2-2A67-4C6D-9F3A-202612060001}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
