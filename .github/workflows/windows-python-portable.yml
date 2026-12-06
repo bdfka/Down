@@ -42,11 +42,24 @@ jobs:
       - name: Build portable app
         run: pyinstaller --noconfirm --clean --onedir --windowed --icon portable/justus.ico --name JustUs --add-data "portable/desktop.html;." --add-data "portable/portable-version.txt;." --add-data "justus.png;." portable/main.py
       - name: Package portable folder
-        run: Compress-Archive -Path dist/JustUs/* -DestinationPath Down-Windows-WebView-Portable.zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/JustUs -DestinationPath Down-Windows-WebView-Portable.zip -Force
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build custom installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path $env:ProgramFiles(x86) 'Inno Setup 6\\ISCC.exe'
+          if (-not (Test-Path $iscc)) { $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\\ISCC.exe' }
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler was not found' }
+          & $iscc portable/JustUs-Setup.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: Down-Windows-WebView-Portable
-          path: Down-Windows-WebView-Portable.zip
+          name: JustUs-Windows-Installer-and-Portable
+          path: |
+            JustUs-Setup.exe
+            Down-Windows-WebView-Portable.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -55,7 +68,7 @@ jobs:
         with:
           tag_name: portable-${{ github.run_number }}
           name: JustUs Windows Portable ${{ github.run_number }}
-          files: Down-Windows-WebView-Portable.zip
+          files: |\n            Down-Windows-WebView-Portable.zip\n            JustUs-Setup.exe
           make_latest: true
           fail_on_unmatched_files: true
 
