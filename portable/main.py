@@ -79,7 +79,15 @@ class WindowApi:
              "UP": 0x26, "DOWN": 0x28, "LEFT": 0x25, "RIGHT": 0x27,
              "CTRL": 0x11, "ALT": 0x12, "SHIFT": 0x10}
 
+    def _focus_messenger(self):
+        try:
+            if _window is not None:
+                _window.evaluate_js("document.getElementById('messengerFrame')?.contentWindow?.focus()")
+        except Exception:
+            pass
+
     def toggle_shift(self):
+        self._focus_messenger()
         return self._toggle_modifier("SHIFT")
 
     def _toggle_modifier(self, name):
@@ -97,6 +105,7 @@ class WindowApi:
 
     def press_key(self, name):
         name = str(name).upper()
+        self._focus_messenger()
         if name in ("CTRL", "ALT", "SHIFT"):
             return self._toggle_modifier(name)
         if sys.platform != "win32" or name not in self._KEYS:
