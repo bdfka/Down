@@ -4,7 +4,7 @@
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#090b12;color:#f5f7fb;font:13px Inter,"Segoe UI",sans-serif}
 #shell{height:100%;display:flex;flex-direction:column;border:1px solid #293142;border-radius:12px;overflow:hidden;background:#090b12}
 #titlebar{height:48px;flex:0 0 48px;display:flex;align-items:center;gap:9px;padding:0 11px;background:#000;border-bottom:1px solid #202635;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#f5f7fb;user-select:none;position:relative;z-index:2}
-#brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.2px;white-space:nowrap}.logo{width:23px;height:23px;border-radius:8px;display:block;object-fit:contain;flex:0 0 23px}
+#brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.2px;white-space:nowrap}.logo{width:27px;height:27px;border-radius:8px;display:block;object-fit:cover;flex:0 0 27px}#brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.2px;white-space:nowrap;color:#fff}
 #caption{color:#7f8ba3;font-size:11px;margin-left:4px;white-space:nowrap}#dragspace{height:100%;flex:1;cursor:default}
 .winbtn{width:36px;height:30px;border:1px solid #30394b;border-radius:9px;background:#151a25;color:#e5eaf3;display:grid;place-items:center;font-size:16px;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}.winbtn:hover{background:#252d3c;border-color:#48556d;color:#fff}.winbtn:active{transform:scale(.94)}.winbtn.close:hover{background:#e5484d;color:white;border-color:#e5484d}#content{flex:1;min-height:0;background:transparent}iframe{width:100%;height:100%;border:0;display:block;background:transparent}
 .app-icon{margin:0 6px 0 8px;font-size:17px;font-weight:800;color:#fff;border-color:#333;background:#080808}.app-icon:hover{background:#242424;color:#fff}#tabs{display:flex;align-items:center;gap:5px;margin-left:0}
@@ -33,7 +33,7 @@ input,textarea,select{border-radius:18px}
 .logo{border-radius:16px}
 .winbtn svg{width:16px;height:16px;display:block}
 </style></head>
-<body><div id="shell"><header id="titlebar"><button class="winbtn app-icon" id="appIconBtn" type="button" title="Свернуть" aria-label="Свернуть">◈</button><nav id="tabs"><button class="tabbtn active" id="messengerTab" type="button">Мессенджер</button><button class="tabbtn" id="archiveTab" type="button">Архив</button></nav><div id="dragspace" aria-hidden="true"></div>
+<body><div id="shell"><header id="titlebar"><div id="brand"><img class="logo" src="justus.png" alt=""><span>JustUs</span></div><nav id="tabs"><button class="tabbtn active" id="messengerTab" type="button">Мессенджер</button><button class="tabbtn" id="archiveTab" type="button">Архив</button></nav><div id="caption">Мессенджер</div><div id="dragspace" aria-hidden="true"></div>
 <button class="winbtn reload" id="reloadBtn" title="Перезагрузить" aria-label="Перезагрузить" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 9A7 7 0 0118 6l2 6M4 12l2 6a7 7 0 0012.5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button class="winbtn" id="minimizeBtn" title="Свернуть" aria-label="Свернуть" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <button class="winbtn" id="maximizeBtn" title="Развернуть" aria-label="Развернуть" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -44,7 +44,7 @@ const WERW_PORTABLE_BUILD='__WERW_PORTABLE_BUILD__';
 const statusEl=document.getElementById('archiveStatus');
 let availableUpdate=null;
 const messengerTab=document.getElementById('messengerTab'),archiveTab=document.getElementById('archiveTab');
-function showTab(which){const archive=which==='archive';messengerTab.classList.toggle('active',!archive);archiveTab.classList.toggle('active',archive);document.getElementById('messengerFrame').style.display=archive?'none':'block';document.getElementById('archiveView').classList.toggle('active',archive);document.getElementById('caption').textContent=archive?'Архив':'Messenger';if(archive&&!availableUpdate)checkArchiveUpdate()}
+function showTab(which){const archive=which==='archive';messengerTab.classList.toggle('active',!archive);archiveTab.classList.toggle('active',archive);document.getElementById('messengerFrame').style.display=archive?'none':'block';document.getElementById('archiveView').classList.toggle('active',archive);document.getElementById('caption').textContent=archive?'Архив':'Мессенджер';if(archive&&!availableUpdate)checkArchiveUpdate()}
 messengerTab.addEventListener('click',()=>showTab('messenger'));archiveTab.addEventListener('click',()=>showTab('archive'));
 document.getElementById('installedVersion').textContent=WERW_PORTABLE_BUILD.startsWith('__')?'Локальная сборка':WERW_PORTABLE_BUILD;
 async function checkArchiveUpdate(){const btn=document.getElementById('checkArchiveBtn');btn.disabled=true;statusEl.textContent='Проверяем GitHub Releases…';try{const result=await apiCall('check_update',WERW_PORTABLE_BUILD);if(!result)throw new Error('Не удалось получить ответ от Portable');if(result.error)throw new Error(result.error);document.getElementById('latestVersion').textContent=result.latest_version||'Не найдено';availableUpdate=result.update_available?result:null;document.getElementById('installArchiveBtn').disabled=!availableUpdate;statusEl.textContent=result.update_available?'Доступна новая версия. Нажми «Скачать и установить».':'Установлена последняя версия.'}catch(error){statusEl.textContent='Ошибка проверки: '+(error?.message||'нет соединения')}finally{btn.disabled=false}}
@@ -73,7 +73,6 @@ document.getElementById('reloadBtn').addEventListener('click',()=>{
  if(frame){const current=frame.src;frame.src='about:blank';requestAnimationFrame(()=>{frame.src=current})}
 });
 document.getElementById('minimizeBtn').addEventListener('click',()=>apiCall('minimize'));
-document.getElementById('appIconBtn').addEventListener('click',()=>apiCall('minimize'));
 const maximizeBtn=document.getElementById('maximizeBtn');
 maximizeBtn.addEventListener('click',async()=>{
  const maximized=await apiCall('toggle_maximize');

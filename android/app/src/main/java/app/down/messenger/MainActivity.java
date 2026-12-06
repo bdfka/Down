@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
  private void createNotificationChannel(){
   if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
    NotificationChannel channel=new NotificationChannel(UPDATE_CHANNEL,"Обновления JustUs",NotificationManager.IMPORTANCE_DEFAULT);
-   channel.setDescription("Уведомления о новых версиях Werw");
+   channel.setDescription("Уведомления о новых версиях JustUs");
    getSystemService(NotificationManager.class).createNotificationChannel(channel);
   }
  }
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
  private class WebAppBridge{
   @JavascriptInterface public void showNotification(String title,String body){
    runOnUiThread(()->{
-    pendingNotificationTitle=title==null?"Werw":title;pendingNotificationBody=body==null?"":body;
+    pendingNotificationTitle=title==null?"JustUs":title;pendingNotificationBody=body==null?"":body;
     if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFICATION_PERMISSION_REQUEST);return;}
     postUpdateNotification(pendingNotificationTitle,pendingNotificationBody);
    });
