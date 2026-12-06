@@ -46,7 +46,7 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path dist/JustUs -DestinationPath Down-Windows-WebView-Portable.zip -Force
       - name: Build branded custom installer
-        run: pyinstaller --noconfirm --clean --onefile --windowed --icon portable/justus.ico --name JustUs-Setup --add-data "justus.png;." portable/installer.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --collect-all webview --collect-submodules clr_loader --collect-submodules pythonnet --icon portable/justus.ico --name JustUs-Setup --add-data "justus.png;." portable/installer.py
       - name: Prepare installer release asset
         shell: pwsh
         run: |
