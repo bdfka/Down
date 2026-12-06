@@ -1,9 +1,9 @@
-name: Publish Werw release notes to News
+name: Publish JustUs release notes to News
 on:
   workflow_run:
     workflows:
-      - Build Down Android APK
-      - Windows Python WebView Portable
+      - Build JustUs Android APK
+      - JustUs Windows WebView Portable
     types: [completed]
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Publish successful build to Werw News
+      - name: Publish successful build to JustUs News
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
@@ -22,15 +22,15 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not configured; Werw News post was skipped."
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not configured; JustUs News post was skipped."
             exit 0
           fi
           case "$WORKFLOW_NAME" in
-            "Build Down Android APK") PLATFORM="Android" ;;
-            "Windows Python WebView Portable") PLATFORM="Windows Portable" ;;
+            "Build JustUs Android APK") PLATFORM="Android" ;;
+            "JustUs Windows WebView Portable") PLATFORM="Windows Portable" ;;
             *) echo "Unsupported workflow: $WORKFLOW_NAME"; exit 0 ;;
           esac
-          BODY="$(printf '🚀 Werw — обновление опубликовано\n\nПлатформа: %s\nСборка: #%s\nИзменения: %s\nКоммит: %s\nСборка и артефакты: %s' "$PLATFORM" "$RUN_NUMBER" "$COMMIT_MESSAGE" "${COMMIT_SHA:0:7}" "$RUN_URL")"
+          BODY="$(printf '🚀 JustUs — обновление опубликовано\n\nПлатформа: %s\nСборка: #%s\nИзменения: %s\nКоммит: %s\nСборка и артефакты: %s' "$PLATFORM" "$RUN_NUMBER" "$COMMIT_MESSAGE" "${COMMIT_SHA:0:7}" "$RUN_URL")"
           PAYLOAD="$(jq -n --arg conversation_id "e5481f0c-65fe-4318-b8be-2f251f1e6b86" --arg sender_id "86bb0ba3-3eff-48f0-a244-fe002eaabd44" --arg body "$BODY" '{conversation_id:$conversation_id,sender_id:$sender_id,body:$body,kind:"text"}')"
           curl --fail-with-body --silent --show-error \
             -X POST "https://hzwsxszdslebzmzpamjs.supabase.co/rest/v1/messages" \
