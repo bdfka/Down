@@ -761,6 +761,9 @@ html[data-werw-theme] .m .msg-check-icon path{stroke:currentColor;stroke-width:2
 /* Center the reply cancel control. */
 .reply-composer{min-width:0;align-items:center}.reply-composer>button{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex:0 0 34px!important;display:grid!important;place-items:center!important;padding:0!important;line-height:1!important;font-size:21px!important;border-radius:10px!important;box-sizing:border-box!important}
 #msgs .m{will-change:transform}#msgs .m.reply-swipe-return{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+
+/* Profile alignment and alias spacing. */
+.ar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ar>b{margin-right:2px}.ar>small{margin-left:8px;display:inline-block;line-height:1.5}.public-profile-view .ctr{text-align:center;align-items:center;justify-content:center}.public-profile-view .profile-name-decor{display:block;width:100%;text-align:center;margin:8px auto 0}.public-profile-view .ctr>small{display:block;text-align:center;width:100%}.public-profile-view .profile-pin-section{justify-content:center}
 </style><style>
 .mention-hints{display:none;position:absolute;left:12px;right:64px;bottom:calc(100% + 8px);z-index:60;max-height:230px;overflow:auto;padding:6px;border:1px solid var(--gh);border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(24px);box-shadow:0 12px 36px #0004}
 .mention-hints.show{display:grid;gap:3px;animation:pop .14s ease-out}
@@ -1145,7 +1148,7 @@ function applyWerwTheme(bg,accent){const r=document.documentElement;const dark=b
 const ap=()=>{const u=me()||{},s=u.set||{theme:'white',fs:15,rad:16},r=document.documentElement;const p=werwThemePreset(s.theme||'white');r.dataset.theme='werw';r.dataset.werwTheme=s.theme||'white';r.style.setProperty('--werw-color-scheme',(s.theme||'white')==='white'?'light':'dark');applyWerwTheme(p.bg,p.accent);const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=p.bg;r.style.setProperty('--fs',(s.fs||15)+'px');r.style.setProperty('--r',(s.rad||16)+'px')};
 
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)};
-const md=h=>{const layer=$('#md');if(layer.classList.contains('werw-miniapp-open'))return;layer.innerHTML=`<div class="card"><div class="swipe-handle"><span>━━━━</span><small>↔ перетащи · ↓ закрыть</small></div>${h}</div>`;layer.className='ov show'};
+const md=h=>{const layer=$('#md');if(layer.classList.contains('werw-miniapp-open'))return;layer.innerHTML=`<div class="card"><div class="swipe-handle" aria-hidden="true"><span>━━━━</span></div>${h}</div>`;layer.className='ov show'};
 let qrPollTimer=null,qrLoginState=null,pendingQrRequest=null,qrApproveBusy=false,qrPollBusy=false,qrAutoStarted=false;
 try{const qp=new URLSearchParams(location.search),qid=qp.get('werw_qr'),qkey=qp.get('key');if(qid&&qkey){pendingQrRequest={id:qid,secret:qkey};history.replaceState({},'',location.pathname+location.hash)}}catch(e){}
 const QR_API=SB_URL+'/functions/v1/werw-qr-auth';
