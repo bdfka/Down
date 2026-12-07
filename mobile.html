@@ -2077,7 +2077,7 @@ async function persistProfileSettingsAuto(){
  const u=me(),name=$('#sn')?.value.trim()||u.name,bio=$('#sb')?.value||'',gender=$('#sg')?.value||'',featuredChannelId=$('#featuredChannel')?.value||'';
  u.name=name;u.bio=bio;u.gender=gender;u.featuredChannelId=featuredChannelId;u.ne='';
  save();
- if(!S.uid||profileSettingsAutoSaveBusy)return;
+ if(!S.uid)return;if(profileSettingsAutoSaveBusy){scheduleProfileSettingsAutoSave();return;}
  profileSettingsAutoSaveBusy=true;
  try{
   const {data,error}=await sb.from('profiles').update({display_name:name,bio,gender:gender||null,featured_channel_id:featuredChannelId||null,avatar_emoji:u.e,avatar_color:u.sh,theme:u.set.theme,font_size:u.set.fs,message_radius:u.set.rad,enter_to_send:!!u.set.ent}).eq('id',S.uid).select('id,gender,featured_channel_id,theme,font_size,message_radius,enter_to_send').maybeSingle();
