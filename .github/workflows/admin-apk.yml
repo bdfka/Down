@@ -16,7 +16,7 @@ jobs:
      with: { gradle-version: '8.9' }
    - name: Build Admin APK
      working-directory: android-admin
-     run: gradle --no-daemon assembleDebug
+     run: gradle --no-daemon assembleDebug -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=1.0.${{ github.run_number }}
    - name: Prepare APK
      run: cp android-admin/app/build/outputs/apk/debug/app-debug.apk JustUs-Admin.apk
    - uses: actions/upload-artifact@v4
