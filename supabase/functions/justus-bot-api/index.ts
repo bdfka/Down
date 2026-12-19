@@ -95,6 +95,15 @@ const apiMethod = async (req: Request, method: string, bot: Record<string, any>)
   }
 
   if (method === "getMe") return apiOk({ id: botUserId, is_bot: true, username: bot.username, first_name: bot.display_name, can_join_groups: true, can_read_all_group_messages: true, supports_inline_queries: false });
+  if (method === "getFile") {
+    const fileId = safeText(body.file_id, 80);
+    if (!isUuid(fileId)) return apiError("Valid file_id is required");
+    const { data: attachment, error } = await db.from("attachments").select("id,storage_path,file_name,mime_type,size_bytes").eq("id", fileId).eq("owner_id", botUserId).maybeSingle();
+    if (error || !attachment) return apiError("File not found or not owned by this bot", 404);
+    const { data: signed, error: signedError } = await db.storage.from("down-files").createSignedUrl(attachment.storage_path, 300);
+    if (signedError || !signed?.signedUrl) return apiError("Could not create file URL", 500);
+    return apiOk({ file_id: attachment.id, file_unique_id: attachment.id, file_size: attachment.size_bytes, file_name: attachment.file_name, mime_type: attachment.mime_type, file_path: signed.signedUrl, expires_in: 300 });
+  }
   if (method === "getUpdates") {
     const offset = Math.max(0, Number(body.offset) || 0), limit = Math.max(1, Math.min(100, Number(body.limit) || 100));
     if (offset > 0) {
@@ -140,11 +149,21 @@ const apiMethod = async (req: Request, method: string, bot: Record<string, any>)
     const { data } = await db.from("justus_bot_api_settings").select("commands").eq("bot_id", botId).maybeSingle();
     return apiOk(data?.commands || []);
   }
-  if (method === "getChat" || method === "getChatMember" || method === "sendChatAction" || method === "sendMessage" || method === "editMessageText" || method === "deleteMessage" || method === "sendPhoto" || method === "sendDocument" || method === "sendVideo" || method === "sendAudio" || method === "sendVoice" || method === "sendAnimation" || method === "sendSticker") {
+  if (method === "getChat" || method === "getChatMember" || method === "getChatMemberCount" || method === "leaveChat" || method === "sendChatAction" || method === "sendMessage" || method === "editMessageText" || method === "deleteMessage" || method === "sendPhoto" || method === "sendDocument" || method === "sendVideo" || method === "sendAudio" || method === "sendVoice" || method === "sendAnimation" || method === "sendSticker") {
     const chatId = safeText(body.chat_id, 80);
     const chat = await conversationForBot(botUserId, chatId);
     if (!chat) return apiError("Bot is not a member of this chat or chat_id is invalid", 403);
     if (method === "getChat") return apiOk({ id: chat.id, type: chat.type === "dm" ? "private" : chat.type, title: chat.title || undefined, username: chat.username || undefined });
+    if (method === "getChatMemberCount") {
+      const { count, error } = await db.from("conversation_members").select("user_id", { count: "exact", head: true }).eq("conversation_id", chatId);
+      if (error) return apiError("Could not read member count", 500);
+      return apiOk(count || 0);
+    }
+    if (method === "leaveChat") {
+      const { error } = await db.from("conversation_members").delete().eq("conversation_id", chatId).eq("user_id", botUserId);
+      if (error) return apiError("Could not leave chat", 500);
+      return apiOk(true);
+    }
     if (method === "getChatMember") {
       const userId = safeText(body.user_id, 80);
       if (!isUuid(userId)) return apiError("A valid user_id is required");
