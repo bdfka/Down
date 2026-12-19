@@ -243,7 +243,7 @@ const management = async (req: Request, body: Record<string, any>, owner: any) =
     const [{ count: botCount }, { data: existingBot }, { data: existingProfile }] = await Promise.all([
       db.from("down_bots").select("id", { count: "exact", head: true }).eq("owner_id", ownerId),
       db.from("down_bots").select("id,owner_id,bot_user_id").eq("username", username).maybeSingle(),
-      db.from("profiles").select("id,is_bot,bot_owner_id,bot_id").eq("username", username).maybeSingle(),
+      db.from("profiles").select("id,is_bot").eq("username", username).maybeSingle(),
     ]);
     if ((botCount || 0) >= 20 && !existingBot) return json({ error: "You can create up to 20 bots" }, 429);
     if (existingBot && existingBot.owner_id !== ownerId) return json({ error: "This username is already taken" }, 409);
@@ -253,7 +253,7 @@ const management = async (req: Request, body: Record<string, any>, owner: any) =
       if (botError || !created) return json({ error: "Could not create bot" }, 500);
       row = created;
     }
-    if (existingProfile && (!existingProfile.is_bot || existingProfile.bot_owner_id !== ownerId || (existingProfile.bot_id && existingProfile.bot_id !== row.id))) {
+    if (existingProfile && (!existingProfile.is_bot || !existingBot || existingBot.owner_id !== ownerId || (existingBot.bot_user_id && existingBot.bot_user_id !== existingProfile.id))) {
       if (!existingBot) await db.from("down_bots").delete().eq("id", row.id);
       return json({ error: "This username already belongs to a user" }, 409);
     }
@@ -271,7 +271,7 @@ const management = async (req: Request, body: Record<string, any>, owner: any) =
       const { data: news } = await db.from("conversations").select("id").eq("username", "werw_news").maybeSingle();
       if (news?.id) await db.from("conversation_members").delete().eq("conversation_id", news.id).eq("user_id", botUserId);
     }
-    const { error: profileError } = await db.from("profiles").update({ is_bot: true, bot_owner_id: ownerId, bot_id: row.id, display_name: displayName }).eq("id", botUserId);
+    const { error: profileError } = await db.from("profiles").update({ is_bot: true, display_name: displayName }).eq("id", botUserId);
     if (profileError) return json({ error: "Could not initialize bot profile" }, 500);
     const { error: linkError } = await db.from("down_bots").update({ bot_user_id: botUserId, display_name: displayName, description, code, is_active: true, is_public: true }).eq("id", row.id).eq("owner_id", ownerId);
     if (linkError) return json({ error: "Could not link bot profile" }, 500);
