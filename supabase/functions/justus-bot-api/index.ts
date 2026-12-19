@@ -97,7 +97,11 @@ const apiMethod = async (req: Request, method: string, bot: Record<string, any>)
 
   if (method === "getMe") return apiOk({ id: botUserId, is_bot: true, username: bot.username, first_name: bot.display_name, can_join_groups: true, can_read_all_group_messages: true, supports_inline_queries: false });
   if (method === "getFile") {
-    const fileId = safeText(body.file_id, 80);
+    const fileId = safeText(body.file_id, 180);
+    if (fileId.startsWith(botUserId + "/") && !fileId.includes("..")) {
+      const publicUrl = db.storage.from("down-stickers").getPublicUrl(fileId).data.publicUrl;
+      return apiOk({ file_id: fileId, file_unique_id: fileId, file_path: publicUrl, expires_in: 0 });
+    }
     if (!isUuid(fileId)) return apiError("Valid file_id is required");
     const { data: attachment, error } = await db.from("attachments").select("id,storage_path,file_name,mime_type,size_bytes").eq("id", fileId).eq("owner_id", botUserId).maybeSingle();
     if (error || !attachment) return apiError("File not found or not owned by this bot", 404);
