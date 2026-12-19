@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d12"><title>JustUs Bot API</title>
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#111923;--line:#253444;--fg:#edf4fa;--muted:#9aabba;--green:#42c88b;--blue:#6bc8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#174b3a 0,transparent 45%),var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(980px,calc(100% - 32px));margin:40px auto 80px}header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:32px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:19px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#45d49a,#176747);display:grid;place-items:center;box-shadow:0 10px 30px #1c9a6840}.logo svg{width:25px;height:25px}a{color:#8edfc0;text-decoration:none}a:hover{text-decoration:underline}.hero{padding:30px;border:1px solid #2c5d49;background:linear-gradient(145deg,#11251e,#111923 65%);border-radius:24px;box-shadow:0 24px 80px #0005}.eyebrow{font-size:11px;letter-spacing:2px;color:#75dcae;font-weight:850}.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:12px 0}.hero p{color:#bfd1ca;max-width:680px}.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #3d715b;border-radius:99px;padding:6px 11px;color:#a8f0ce;font-size:12px;margin:6px 6px 0 0}.section{margin-top:24px;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}h2{font-size:21px;margin:0 0 14px}h3{font-size:16px;margin:20px 0 8px}.muted{color:var(--muted)}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{color:#a6e8c9}.code{position:relative;margin:12px 0;padding:16px;border:1px solid #2b3c4d;border-radius:13px;background:#080e14;overflow:auto;white-space:pre;font-size:13px;line-height:1.6;color:#d9e8f4}.copy{position:absolute;top:8px;right:8px;border:1px solid #39536a;border-radius:8px;padding:6px 9px;background:#172534;color:#dff4ff;cursor:pointer}.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.method{padding:12px;border:1px solid var(--line);border-radius:12px;background:#0d141d}.method b{display:block;color:#a9e8c9;font:700 13px ui-monospace,monospace}.method span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.warn{border-left:3px solid #e8b65a;padding:10px 14px;background:#2b2113;border-radius:8px;color:#f2d9a8}.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.step{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#0d141d}.arrow{color:#6b8c9f}@media(max-width:600px){main{margin-top:18px}.hero,.section{padding:19px}header{align-items:flex-start}}
+</style></head><body><main>
+<header><div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/></svg></div>JustUs · Bot API</div><a href="/">Вернуться в JustUs ↗</a></header>
+<section class="hero"><div class="eyebrow">ДОКУМЕНТАЦИЯ ДЛЯ РАЗРАБОТЧИКОВ</div><h1>Создавай ботов для JustUs</h1><p>HTTP API для пользовательских ботов: получай сообщения через polling или webhook, отвечай в чаты, редактируй и удаляй свои сообщения, отправляй изображения, документы, видео, аудио и стикеры.</p><div><span class="pill">Bearer token</span><span class="pill">JSON + multipart</span><span class="pill">HTTPS only</span><span class="pill">60 запросов/мин</span></div></section>
+<section class="section"><h2>Быстрый старт</h2><div class="flow"><span class="step">1. Открой @BotFather</span><span class="arrow">→</span><span class="step">2. /newbot</span><span class="arrow">→</span><span class="step">3. Скопируй токен</span><span class="arrow">→</span><span class="step">4. Вызывай API</span></div><p class="muted">Токен показывается один раз. Если потерял его, выполни в @BotFather <code>/rotateapi @username</code> — старый токен сразу перестанет работать. Чтобы полностью отключить доступ, используй <code>/revokeapi @username</code>.</p>
+<div class="warn">Никогда не помещай токен в публичный JavaScript, GitHub-репозиторий или клиентское приложение. Храни его на своём сервере в переменной окружения.</div></section>
+<section class="section"><h2>Адрес и авторизация</h2><p>Каждый метод вызывается POST-запросом по адресу:</p><div class="code" id="base">https://hzwsxszdslebzmzpamjs.supabase.co/functions/v1/justus-bot-api/bot/METHOD</div><p>Заголовки:</p><div class="code">Authorization: Bearer JUS_ВАШ_ТОКЕН
+apikey: sb_publishable_if031z_AUeXH1RhGX7svrw_nbAEnIwB
+Content-Type: application/json</div>
+<p class="muted">Для загрузки файлов вместо JSON используй <code>multipart/form-data</code>. Все успешные ответы имеют вид <code>{"ok":true,"result":...}</code>, ошибки — <code>{"ok":false,"error_code":400,"description":"..."}</code>.</p>
+<h3>Пример: проверить бота</h3><div class="code">curl -X POST \
+  'https://hzwsxszdslebzmzpamjs.supabase.co/functions/v1/justus-bot-api/bot/getMe' \
+  -H 'Authorization: Bearer JUS_ВАШ_ТОКЕН' \
+  -H 'apikey: sb_publishable_if031z_AUeXH1RhGX7svrw_nbAEnIwB'</div>
+<h3>Пример: получить сообщения</h3><div class="code">curl -X POST \
+  'https://hzwsxszdslebzmzpamjs.supabase.co/functions/v1/justus-bot-api/bot/getUpdates' \
+  -H 'Authorization: Bearer JUS_ВАШ_ТОКЕН' \
+  -H 'apikey: sb_publishable_if031z_AUeXH1RhGX7svrw_nbAEnIwB' \
+  -H 'Content-Type: application/json' \
+  -d '{"offset":0,"limit":50}'</div>
+<h3>Пример: ответить в чат</h3><div class="code">curl -X POST \
+  'https://hzwsxszdslebzmzpamjs.supabase.co/functions/v1/justus-bot-api/bot/sendMessage' \
+  -H 'Authorization: Bearer JUS_ВАШ_ТОКЕН' \
+  -H 'apikey: sb_publishable_if031z_AUeXH1RhGX7svrw_nbAEnIwB' \
+  -H 'Content-Type: application/json' \
+  -d '{"chat_id":"UUID_ЧАТА_ИЗ_UPDATE","text":"Привет! Я бот JustUs."}'</div>
+</section>
+<section class="section"><h2>Методы API</h2><div class="method-grid">
+<div class="method"><b>getMe</b><span>Информация о боте и его профиле.</span></div>
+<div class="method"><b>getUpdates</b><span>Получить очередь входящих сообщений. Параметры: offset, limit (1–100).</span></div>
+<div class="method"><b>sendMessage</b><span>Отправить текст. Поля: chat_id, text.</span></div>
+<div class="method"><b>editMessageText</b><span>Изменить своё сообщение. Поля: chat_id, message_id, text.</span></div>
+<div class="method"><b>deleteMessage</b><span>Удалить своё сообщение. Поля: chat_id, message_id.</span></div>
+<div class="method"><b>sendPhoto</b><span>Загрузить фото через multipart: chat_id, photo, caption.</span></div>
+<div class="method"><b>sendDocument</b><span>Загрузить документ: chat_id, document, caption.</span></div>
+<div class="method"><b>sendVideo</b><span>Загрузить видео: chat_id, video, caption.</span></div>
+<div class="method"><b>sendAudio</b><span>Загрузить аудио: chat_id, audio, caption.</span></div>
+<div class="method"><b>sendVoice</b><span>Голосовое сообщение: chat_id, voice.</span></div>
+<div class="method"><b>sendAnimation</b><span>GIF/WebP-анимация: chat_id, animation.</span></div>
+<div class="method"><b>sendSticker</b><span>Стикер: chat_id, sticker, необязательно emoji.</span></div>
+<div class="method"><b>getChat</b><span>Информация о чате. Поле: chat_id.</span></div>
+<div class="method"><b>getChatMember</b><span>Статус участника. Поля: chat_id, user_id.</span></div>
+<div class="method"><b>sendChatAction</b><span>Сигнал активности бота в чате. Поля: chat_id, action.</span></div>
+<div class="method"><b>answerCallbackQuery</b><span>Подтвердить callback-запрос (совместимость API).</span></div>
+<div class="method"><b>setMyCommands</b><span>Задать меню команд: commands[{command,description}].</span></div>
+<div class="method"><b>getMyCommands</b><span>Получить меню команд.</span></div>
+<div class="method"><b>setWebhook</b><span>Установить HTTPS webhook: url, необязательно secret_token.</span></div>
+<div class="method"><b>getWebhookInfo</b><span>Получить настройки webhook.</span></div>
+<div class="method"><b>deleteWebhook</b><span>Отключить webhook и вернуться к polling.</span></div>
+</div></section>
+<section class="section"><h2>Формат обновления</h2><p>Когда пользователь пишет боту, в <code>getUpdates</code> приходит объект:</p><div class="code">{
+  "update_id": 123,
+  "message": {
+    "message_id": "UUID_СООБЩЕНИЯ",
+    "date": 1797700000,
+    "chat": { "id": "UUID_ЧАТА", "type": "private" },
+    "from": {
+      "id": "UUID_ПОЛЬЗОВАТЕЛЯ",
+      "username": "username",
+      "first_name": "Имя",
+      "is_bot": false
+    },
+    "text": "/start"
+  }
+}</div><p class="muted">Используй <code>message.chat.id</code> как <code>chat_id</code> для ответа. После обработки обновлений передавай следующий <code>offset = update_id + 1</code>, чтобы подтвердить получение. Бот может писать только в чатах, где он является участником.</p></section>
+<section class="section"><h2>Webhook вместо polling</h2><div class="code">POST /bot/setWebhook
+{
+  "url": "https://example.com/justus/webhook",
+  "secret_token": "my-long-random-secret"
+}</div><p>JustUs отправит JSON с <code>update_id</code> и <code>message</code> на указанный HTTPS URL. Если задан <code>secret_token</code>, проверяй заголовок <code>X-JustUs-Bot-Api-Secret-Token</code>. При включённом webhook метод <code>getUpdates</code> вернёт конфликт.</p></section>
+<section class="section"><h2>Ограничения и безопасность</h2><ul class="muted"><li>Лимит — 60 API-запросов в минуту на бота.</li><li>Максимальный размер файла — 20 МБ, стикера — 5 МБ.</li><li>Файлы проверяются по MIME-типу и сохраняются в приватном хранилище (стикеры — в публичном наборе).</li><li>Бот может редактировать и удалять только собственные сообщения.</li><li>Методы чата доступны только если бот состоит в этом чате.</li><li>Webhook принимает только публичные HTTPS URL.</li><li>API-токен хранится на сервере только в виде SHA-256-хеша.</li></ul></section>
+<footer class="muted" style="text-align:center;padding:24px">JustUs Bot API · Документация для разработчиков</footer>
+</main></body></html>
