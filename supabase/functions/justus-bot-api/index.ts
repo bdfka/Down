@@ -29,8 +29,9 @@ const ownerFromRequest = async (req: Request) => {
 const ownerCanUse = async (ownerId: string) => {
   const { data: profile, error } = await db.from("profiles").select("username,is_banned").eq("id", ownerId).maybeSingle();
   if (error || !profile || profile.is_banned) return false;
-  const { data: control } = await db.from("justus_app_control").select("maintenance_enabled").eq("singleton", true).maybeSingle();
-  if (!control?.maintenance_enabled || String(profile.username).toLowerCase() === "bdfka") return true;
+  const { data: control, error: controlError } = await db.from("justus_app_control").select("maintenance_enabled").eq("singleton", true).maybeSingle();
+  if (controlError || !control) return false;
+  if (!control.maintenance_enabled || String(profile.username).toLowerCase() === "bdfka") return true;
   const { data: bypass } = await db.from("justus_maintenance_bypass").select("user_id").eq("user_id", ownerId).maybeSingle();
   return !!bypass;
 };
