@@ -26,6 +26,14 @@ const ownerFromRequest = async (req: Request) => {
   const { data, error } = await db.auth.getUser(token);
   return error || !data.user ? null : data.user;
 };
+const ownerCanUse = async (ownerId: string) => {
+  const { data: profile, error } = await db.from("profiles").select("username,is_banned").eq("id", ownerId).maybeSingle();
+  if (error || !profile || profile.is_banned) return false;
+  const { data: control } = await db.from("justus_app_control").select("maintenance_enabled").eq("singleton", true).maybeSingle();
+  if (!control?.maintenance_enabled || String(profile.username).toLowerCase() === "bdfka") return true;
+  const { data: bypass } = await db.from("justus_maintenance_bypass").select("user_id").eq("user_id", ownerId).maybeSingle();
+  return !!bypass;
+};
 const tokenForBot = async (botId: string) => {
   const token = randomToken();
   const { error } = await db.from("justus_bot_api_tokens").insert({ bot_id: botId, token_hash: await hash(token) });
@@ -47,7 +55,7 @@ const deliverWebhook = async (botId: string, update: Record<string, unknown>) =>
       method: "POST",
       headers: { "Content-Type": "application/json", ...(cfg.webhook_secret ? { "X-JustUs-Bot-Api-Secret-Token": cfg.webhook_secret } : {}) },
       body: JSON.stringify(update),
-      signal: controller.signal,
+      signal: controller.signal, redirect: "error",
     });
     clearTimeout(timeout);
     if (!response.ok) console.warn("Bot webhook returned", response.status, "for bot", botId);
@@ -104,7 +112,7 @@ const apiMethod = async (req: Request, method: string, bot: Record<string, any>)
     let parsed: URL;
     try { parsed = new URL(webhook); } catch { return apiError("A valid HTTPS webhook URL is required"); }
     const host = parsed.hostname.toLowerCase();
-    if (parsed.protocol !== "https:" || parsed.username || parsed.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return apiError("Webhook URL must use a public HTTPS hostname");
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") || host.endsWith(".example") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return apiError("Webhook URL must use a public HTTPS hostname");
     const secret = safeText(body.secret_token, 256);
     if (secret && !/^[A-Za-z0-9_-]{1,256}$/.test(secret)) return apiError("secret_token may contain only A-Z, a-z, 0-9, _ and -");
     const { error } = await db.from("justus_bot_api_settings").upsert({ bot_id: botId, webhook_url: parsed.href, webhook_secret: secret || null, updated_at: new Date().toISOString() }, { onConflict: "bot_id" });
@@ -331,8 +339,9 @@ Deno.serve(async (req: Request) => {
     if (!token.startsWith("JUS_")) return apiError("Bot token required", 401);
     const { data: tokenRow, error: tokenError } = await db.from("justus_bot_api_tokens").select("id,bot_id").eq("token_hash", await hash(token)).is("revoked_at", null).maybeSingle();
     if (tokenError || !tokenRow) return apiError("Invalid or revoked bot token", 401);
-    const { data: bot, error: botError } = await db.from("down_bots").select("id,username,display_name,is_active,is_banned,bot_user_id").eq("id", tokenRow.bot_id).maybeSingle();
+    const { data: bot, error: botError } = await db.from("down_bots").select("id,owner_id,username,display_name,is_active,is_banned,bot_user_id").eq("id", tokenRow.bot_id).maybeSingle();
     if (botError || !bot || !bot.is_active || bot.is_banned) return apiError("Bot is disabled or banned", 403);
+    if (!await ownerCanUse(String(bot.owner_id))) return apiError("Bot owner account is restricted", 403);
     await db.from("justus_bot_api_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", tokenRow.id);
     const method = suffix[1] || "";
     return await apiMethod(req, method, bot);
@@ -340,6 +349,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
   const owner = await ownerFromRequest(req);
   if (!owner) return json({ error: "Valid JustUs session required" }, 401);
+  if (!await ownerCanUse(owner.id)) return json({ error: "Account access is restricted" }, 403);
   let body: Record<string, any>;
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   return await management(req, body, owner);
