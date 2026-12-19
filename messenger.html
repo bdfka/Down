@@ -2269,3 +2269,7 @@ if(sb){sb.auth.getSession().then(async({data})=>{if(data.session)activateOnline(
 }
 @keyframes dockButtonEnter{from{opacity:0;transform:translateY(9px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.music-bottom-nav,.music-bottom-nav *{animation:none!important;transition:none!important}}
+
+/* Message direction: own messages on the right, incoming on the left. */
+#msgs>.m.me{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important}
+#msgs>.m:not(.me){align-self:flex-start!important;margin-left:0!important;margin-right:auto!important}
