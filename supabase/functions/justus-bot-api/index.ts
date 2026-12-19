@@ -215,31 +215,40 @@ const management = async (req: Request, body: Record<string, any>, owner: any) =
     if (!/^[a-z0-9_]{3,20}bot$/.test(username) || !displayName) return json({ error: "Invalid bot username or name" }, 400);
     const [{ count: botCount }, { data: existingBot }, { data: existingProfile }] = await Promise.all([
       db.from("down_bots").select("id", { count: "exact", head: true }).eq("owner_id", ownerId),
-      db.from("down_bots").select("id").eq("username", username).maybeSingle(),
-      db.from("profiles").select("id").eq("username", username).maybeSingle(),
+      db.from("down_bots").select("id,owner_id,bot_user_id").eq("username", username).maybeSingle(),
+      db.from("profiles").select("id,is_bot,bot_owner_id,bot_id").eq("username", username).maybeSingle(),
     ]);
-    if ((botCount || 0) >= 20) return json({ error: "You can create up to 20 bots" }, 429);
-    if (existingBot || existingProfile) return json({ error: "This username is already taken" }, 409);
-    const { data: row, error: botError } = await db.from("down_bots").insert({ owner_id: ownerId, username, display_name: displayName, description, code, is_public: true, is_active: true, is_banned: false }).select("id").single();
-    if (botError || !row) return json({ error: "Could not create bot" }, 500);
-    const syntheticEmail = "bot-" + username + "-" + String(row.id).slice(0, 8) + "@bots.justus.invalid";
-    const password = hex(crypto.getRandomValues(new Uint8Array(48)));
-    const { data: authData, error: authError } = await db.auth.admin.createUser({ email: syntheticEmail, password, email_confirm: true, user_metadata: { username, display_name: displayName, bot: true } });
-    if (authError || !authData.user) {
-      await db.from("down_bots").delete().eq("id", row.id);
-      return json({ error: "Could not create bot profile" }, 500);
+    if ((botCount || 0) >= 20 && !existingBot) return json({ error: "You can create up to 20 bots" }, 429);
+    if (existingBot && existingBot.owner_id !== ownerId) return json({ error: "This username is already taken" }, 409);
+    let row = existingBot;
+    if (!row) {
+      const { data: created, error: botError } = await db.from("down_bots").insert({ owner_id: ownerId, username, display_name: displayName, description, code, is_public: true, is_active: true, is_banned: false }).select("id,owner_id,bot_user_id").single();
+      if (botError || !created) return json({ error: "Could not create bot" }, 500);
+      row = created;
     }
-    const botUserId = authData.user.id;
+    if (existingProfile && (!existingProfile.is_bot || existingProfile.bot_owner_id !== ownerId || (existingProfile.bot_id && existingProfile.bot_id !== row.id))) {
+      if (!existingBot) await db.from("down_bots").delete().eq("id", row.id);
+      return json({ error: "This username already belongs to a user" }, 409);
+    }
+    let botUserId = String(row.bot_user_id || existingProfile?.id || "");
+    if (!botUserId) {
+      const syntheticEmail = "bot-" + username + "-" + String(row.id).slice(0, 8) + "@bots.justus.invalid";
+      const password = hex(crypto.getRandomValues(new Uint8Array(48)));
+      const { data: authData, error: authError } = await db.auth.admin.createUser({ email: syntheticEmail, password, email_confirm: true, user_metadata: { username, display_name: displayName, bot: true } });
+      if (authError || !authData.user) {
+        if (!existingBot) await db.from("down_bots").delete().eq("id", row.id);
+        return json({ error: "Could not create bot profile" }, 500);
+      }
+      botUserId = authData.user.id;
+      await db.from("wallet_accounts").update({ balance: 0 }).eq("user_id", botUserId);
+      const { data: news } = await db.from("conversations").select("id").eq("username", "werw_news").maybeSingle();
+      if (news?.id) await db.from("conversation_members").delete().eq("conversation_id", news.id).eq("user_id", botUserId);
+    }
     const { error: profileError } = await db.from("profiles").update({ is_bot: true, bot_owner_id: ownerId, bot_id: row.id, display_name: displayName }).eq("id", botUserId);
-    if (profileError) {
-      await db.auth.admin.deleteUser(botUserId);
-      await db.from("down_bots").delete().eq("id", row.id);
-      return json({ error: "Could not initialize bot profile" }, 500);
-    }
-    await db.from("down_bots").update({ bot_user_id: botUserId }).eq("id", row.id);
-    await db.from("wallet_accounts").update({ balance: 0 }).eq("user_id", botUserId);
-    const { data: news } = await db.from("conversations").select("id").eq("username", "werw_news").maybeSingle();
-    if (news?.id) await db.from("conversation_members").delete().eq("conversation_id", news.id).eq("user_id", botUserId);
+    if (profileError) return json({ error: "Could not initialize bot profile" }, 500);
+    const { error: linkError } = await db.from("down_bots").update({ bot_user_id: botUserId, display_name: displayName, description, code, is_active: true, is_public: true }).eq("id", row.id).eq("owner_id", ownerId);
+    if (linkError) return json({ error: "Could not link bot profile" }, 500);
+    await db.from("justus_bot_api_tokens").update({ revoked_at: new Date().toISOString() }).eq("bot_id", row.id).is("revoked_at", null);
     const token = await tokenForBot(row.id);
     await db.from("justus_bot_api_settings").upsert({ bot_id: row.id, commands: [{ command: "start", description: "Start the bot" }, { command: "help", description: "Show help" }] }, { onConflict: "bot_id" });
     return json({ ok: true, bot: { id: row.id, bot_user_id: botUserId, username, display_name: displayName, api_enabled: true }, token, api_url: API_BASE + "/bot" });
@@ -248,7 +257,8 @@ const management = async (req: Request, body: Record<string, any>, owner: any) =
     const chatId = safeText(body.conversation_id, 80), messageId = safeText(body.message_id, 80);
     if (!isUuid(chatId) || !isUuid(messageId)) return json({ error: "Invalid chat or message id" }, 400);
     const { data: message, error: messageError } = await db.from("messages").select("id,conversation_id,sender_id,body,kind,created_at").eq("id", messageId).eq("conversation_id", chatId).eq("sender_id", ownerId).maybeSingle();
-    if (messageError || !message) return json({ error: "Message not found" }, 404);
+    if (messageError || !message || message.kind !== "text") return json({ error: "Message not found" }, 404);
+    const { data: senderProfile } = await db.from("profiles").select("id,username,display_name").eq("id", ownerId).maybeSingle();
     const { data: members, error: memberError } = await db.from("conversation_members").select("user_id").eq("conversation_id", chatId);
     if (memberError) return json({ error: "Could not inspect chat members" }, 500);
     const ids = (members || []).map((x: any) => x.user_id);
@@ -261,7 +271,7 @@ const management = async (req: Request, body: Record<string, any>, owner: any) =
           message_id: message.id,
           date: Math.floor(new Date(message.created_at).getTime() / 1000),
           chat: { id: chatId, type: "private" },
-          from: { id: ownerId, username: owner.user_metadata?.username || owner.email?.split("@")[0] || "user", is_bot: false },
+          from: { id: ownerId, username: senderProfile?.username || "user", first_name: senderProfile?.display_name || senderProfile?.username || "User", is_bot: false },
           text: message.body,
         },
       };
