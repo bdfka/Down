@@ -995,13 +995,13 @@ async function loadRemoteConversations(){
 async function searchRemoteProfiles(q,seq){
  if(!sb||!S.uid||q.length<2)return;
  const term=q.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9_ ]/g,' ').trim();if(!term)return;
- const {data,error}=await sb.from('profiles').select('id,username,display_name,bio,gender,featured_channel_id,avatar_emoji,avatar_color,avatar_path,is_premium,is_admin,is_verified,is_banned,is_scam').neq('id',S.uid).or('username.ilike.%'+term+'%,display_name.ilike.%'+term+'%').order('username').limit(12);
+ const {data,error}=await sb.from('profiles').select('id,username,display_name,bio,gender,featured_channel_id,avatar_emoji,avatar_color,avatar_path,is_premium,is_admin,is_verified,is_banned,is_scam,is_bot').neq('id',S.uid).or('username.ilike.%'+term+'%,display_name.ilike.%'+term+'%').order('username').limit(12);
  if(seq!==remoteSearchSeq)return;const box=$('#remotePeople');if(!box)return;
  if(error){box.innerHTML='<p class="hint">Не удалось выполнить поиск: '+esc(error.message)+'</p>';return}
  let rows=(data||[]).filter(p=>!DB.users[p.username]?.bot);
  const {data:aliasRows}=await sb.from('username_aliases').select('entity_type,entity_id,username').eq('username',term);
  const extraProfileIds=(aliasRows||[]).filter(a=>a.entity_type==='profile').map(a=>a.entity_id).filter(id=>!rows.some(p=>p.id===id));
- if(extraProfileIds.length){const {data:extra}=await sb.from('profiles').select('id,username,display_name,bio,gender,featured_channel_id,avatar_emoji,avatar_color,avatar_path,is_premium,is_admin,is_verified,is_banned,is_scam').in('id',extraProfileIds);rows=rows.concat((extra||[]).filter(p=>!rows.some(x=>x.id===p.id)))}
+ if(extraProfileIds.length){const {data:extra}=await sb.from('profiles').select('id,username,display_name,bio,gender,featured_channel_id,avatar_emoji,avatar_color,avatar_path,is_premium,is_admin,is_verified,is_banned,is_scam,is_bot').in('id',extraProfileIds);rows=rows.concat((extra||[]).filter(p=>!rows.some(x=>x.id===p.id)))}
  rows.forEach(p=>{const u=profileUser(p);remoteProfiles[u.u]=u;DB.users[u.u]=Object.assign(DB.users[u.u]||{},u)});
  const {data:links}=rows.length?await sb.from('contacts').select('contact_id,status').eq('user_id',S.uid).in('contact_id',rows.map(p=>p.id)):{data:[]};
  const states=new Map((links||[]).map(x=>[x.contact_id,x.status]));
