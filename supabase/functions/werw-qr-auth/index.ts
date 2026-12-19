@@ -35,12 +35,22 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (action === "create") {
-      const ip = (req.headers.get("x-forwarded-for") ?? req.headers.get("cf-connecting-ip") ?? "unknown").split(",")[0].trim();
-      const ipHash = await sha256(ip + ":" + (Deno.env.get("QR_RATE_SALT") ?? "werw-qr-rate-v1"));
+      // Prefer proxy-controlled client IP headers. If X-Forwarded-For is the
+      // only available value, use its last hop (the proxy-appended address).
+      const ipHeader = req.headers.get("cf-connecting-ip")
+        ?? req.headers.get("x-real-ip")
+        ?? req.headers.get("x-forwarded-for")
+        ?? "unknown";
+      const ip = ipHeader.split(",").pop()?.trim() || "unknown";
+      const ipHash = await sha256(ip + ":" + (Deno.env.get("QR_RATE_SALT") ?? serviceKey));
       const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      const { count } = await db.from("werw_qr_logins").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gt("created_at", since);
+      const { count, error: rateLimitError } = await db.from("werw_qr_logins")
+        .select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gt("created_at", since);
+      if (rateLimitError) throw rateLimitError;
       if ((count ?? 0) >= 8) return reply({ error: "RATE_LIMITED" }, 429);
-      await db.from("werw_qr_logins").delete().lt("expires_at", new Date().toISOString());
+      const { error: cleanupError } = await db.from("werw_qr_logins")
+        .delete().lt("expires_at", new Date().toISOString());
+      if (cleanupError) console.warn("QR cleanup failed:", cleanupError.message);
       const scanSecret = randomHex(32);
       const device = String(body.device ?? "Новое устройство").replace(/[<>]/g, "").slice(0, 100) || "Новое устройство";
       const expiresAt = new Date(Date.now() + 3 * 60 * 1000).toISOString();
