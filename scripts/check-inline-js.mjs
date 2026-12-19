@@ -25,11 +25,11 @@ for (const file of htmlFiles) {
   }
 
   const source = readFileSync(file, "utf8");
-  const blocks = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
+  const blocks = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   for (let i = 0; i < blocks.length; i++) {
     const [, attrs, code] = blocks[i];
-    if (/\\bsrc\\s*=/.test(attrs)) continue;
-    if (/\\btype\\s*=\\s*["'](?:application\\/ld\\+json|application\\/json)["']/i.test(attrs)) continue;
+    if (/\bsrc\s*=/.test(attrs)) continue;
+    if (/\btype\s*=\s*["'](?:application\/ld\+json|application\/json)["']/i.test(attrs)) continue;
     try {
       new Function(code);
       checked++;
