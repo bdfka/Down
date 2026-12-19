@@ -56,6 +56,10 @@ public class MainActivity extends Activity {
   s.setDatabaseEnabled(true);
   s.setMediaPlaybackRequiresUserGesture(false);
   s.setSupportZoom(false);
+  s.setAllowFileAccess(false);
+  s.setAllowFileAccessFromFileURLs(false);
+  s.setAllowUniversalAccessFromFileURLs(false);
+  s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   web.addJavascriptInterface(new WebAppBridge(),"WerwNative");
   createNotificationChannel();
   web.setWebViewClient(new WebViewClient(){
@@ -68,7 +72,13 @@ public class MainActivity extends Activity {
      try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){}
      return true;
     }
-    return false;
+    Uri target=request.getUrl();
+    if("https".equalsIgnoreCase(target.getScheme())&&"down-messenger.onrender.com".equalsIgnoreCase(target.getHost()))return false;
+    String scheme=target.getScheme()==null?"":target.getScheme().toLowerCase(java.util.Locale.ROOT);
+    if("https".equals(scheme)||"http".equals(scheme)||"mailto".equals(scheme)||"tel".equals(scheme)){
+     try{startActivity(new Intent(Intent.ACTION_VIEW,target));}catch(Exception ignored){}
+    }
+    return true;
    }
    @Override public void onPageFinished(WebView view,String url){if(!offlinePageShowing){pageReady=true;mainHandler.removeCallbacks(pageLoadWatchdog);deliverShare();}}
    @Override public void onReceivedError(WebView view,WebResourceRequest request,android.webkit.WebResourceError error){if(request.isForMainFrame())showOfflinePage(isNetworkAvailable());}
