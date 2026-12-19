@@ -2204,3 +2204,31 @@ if(sb){sb.auth.getSession().then(async({data})=>{if(data.session)activateOnline(
 
 </script>
 </body></html>
+/* JustUs dock — black outlined transparent glass with lively navigation motion */
+@media(max-width:760px){
+ .music-bottom-nav{
+   left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+   height:68px!important;padding:6px 8px!important;border:2px solid #050505!important;
+   border-radius:25px!important;background:rgba(255,255,255,.035)!important;
+   -webkit-backdrop-filter:blur(24px) saturate(155%)!important;backdrop-filter:blur(24px) saturate(155%)!important;
+   box-shadow:0 9px 28px rgba(0,0,0,.32),0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.12)!important;
+   overflow:visible!important;transition:background .28s ease,transform .28s cubic-bezier(.2,.8,.2,1)!important;
+ }
+ .music-bottom-nav:before{content:"";position:absolute;inset:3px;border-radius:19px;border:1px solid rgba(255,255,255,.075);pointer-events:none}
+ .music-bottom-nav button{
+   z-index:1;height:52px!important;border:0!important;border-radius:17px!important;
+   background:transparent!important;color:rgba(255,255,255,.58)!important;
+   transition:color .22s ease,transform .32s cubic-bezier(.2,.9,.25,1.35),background .25s ease,filter .25s ease!important;
+   animation:dockButtonEnter .48s both;will-change:transform;
+ }
+ .music-bottom-nav button:after{content:"";position:absolute;inset:4px 8px;border-radius:14px;background:linear-gradient(145deg,rgba(37,211,102,.22),rgba(37,211,102,.045));border:1px solid rgba(37,211,102,.22);opacity:0;transform:scale(.72);transition:opacity .22s ease,transform .32s cubic-bezier(.2,.9,.25,1.35);z-index:-1}
+ .music-bottom-nav button.on{color:#39ed83!important;background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 0 7px rgba(37,211,102,.32))}
+ .music-bottom-nav button.on:after{opacity:1;transform:scale(1)}
+ .music-bottom-nav button span{font-size:21px!important;line-height:24px!important;transform-origin:50% 70%;transition:transform .28s cubic-bezier(.2,.9,.25,1.4),filter .22s ease!important}
+ .music-bottom-nav button.on span{transform:translateY(-2px) scale(1.16)!important;filter:drop-shadow(0 0 5px rgba(57,237,131,.5))}
+ .music-bottom-nav button small{font-size:9px!important;font-weight:650;letter-spacing:.25px;transition:opacity .2s ease,transform .25s ease!important}
+ .music-bottom-nav button:active{transform:scale(.88)!important}
+ .music-bottom-nav button:active span{transform:scale(1.28) rotate(-5deg)!important}
+}
+@keyframes dockButtonEnter{from{opacity:0;transform:translateY(9px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.music-bottom-nav,.music-bottom-nav *{animation:none!important;transition:none!important}}
