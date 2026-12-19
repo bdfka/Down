@@ -1024,7 +1024,7 @@ async function searchRemoteProfiles(q,seq){
  box.innerHTML=userHtml+channelHtml||werwEmptyState('search','Ничего не найдено','В JustUs нет совпадений по этому запросу');
 }
 const remoteMessageLoadSeq={};async function markConversationRead(c){if(!c?.online||c.t!=='dm'||!S.uid||document.visibilityState==='hidden')return;const {error}=await sb.from('conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',c.id).eq('user_id',S.uid);if(error)console.warn('JustUs read receipt:',error.message)}
-const remoteMessageLoadSeq={};
+
 async function loadRemoteMessages(c){
  if(!c?.online||!S.uid||!sb)return false;
  const uid=S.uid,chatId=String(c.id),loadToken=remoteMessageLoadSeq[chatId]=(remoteMessageLoadSeq[chatId]||0)+1;
