@@ -1,6 +1,8 @@
 plugins { id 'com.android.application' }
+def buildVersionCode = (project.findProperty('VERSION_CODE') ?: '1').toString().toInteger()
+def buildVersionName = (project.findProperty('VERSION_NAME') ?: '1.0.0').toString()
 android {
  namespace 'app.down.admin'
  compileSdk 35
- defaultConfig { applicationId 'app.down.admin'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0.0' }
+ defaultConfig { applicationId 'app.down.admin'; minSdk 23; targetSdk 35; versionCode buildVersionCode; versionName buildVersionName }
 }
