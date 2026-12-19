@@ -31,7 +31,19 @@ jobs:
             *) echo "Unsupported workflow: $WORKFLOW_NAME"; exit 0 ;;
           esac
           BODY="$(printf '🚀 JustUs — обновление опубликовано\n\nПлатформа: %s\nСборка: #%s\nИзменения: %s\nКоммит: %s\nСборка и артефакты: %s' "$PLATFORM" "$RUN_NUMBER" "$COMMIT_MESSAGE" "${COMMIT_SHA:0:7}" "$RUN_URL")"
-          PAYLOAD="$(jq -n --arg conversation_id "e5481f0c-65fe-4318-b8be-2f251f1e6b86" --arg sender_id "86bb0ba3-3eff-48f0-a244-fe002eaabd44" --arg body "$BODY" '{conversation_id:$conversation_id,sender_id:$sender_id,body:$body,kind:"text"}')"
+          CHANNELS="$(curl --fail-with-body --silent --show-error --get \
+            "https://hzwsxszdslebzmzpamjs.supabase.co/rest/v1/conversations" \
+            --data-urlencode "username=eq.justus_news" \
+            --data-urlencode "select=id,type,is_banned" \
+            --data-urlencode "limit=2" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")"
+          if ! printf '%s' "$CHANNELS" | jq -e 'length == 1 and .[0].type == "channel" and .[0].is_banned != true' >/dev/null; then
+            echo "::warning::@justus_news is missing, ambiguous, or unavailable; release note was not sent. No fallback channel is used."
+            exit 0
+          fi
+          CHANNEL_ID="$(printf '%s' "$CHANNELS" | jq -r '.[0].id')"
+          PAYLOAD="$(jq -n --arg conversation_id "$CHANNEL_ID" --arg sender_id "86bb0ba3-3eff-48f0-a244-fe002eaabd44" --arg body "$BODY" '{conversation_id:$conversation_id,sender_id:$sender_id,body:$body,kind:"text"}')"
           curl --fail-with-body --silent --show-error \
             -X POST "https://hzwsxszdslebzmzpamjs.supabase.co/rest/v1/messages" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
