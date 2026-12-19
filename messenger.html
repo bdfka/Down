@@ -1104,7 +1104,7 @@ function startRealtimeSync(){
   c.hasOtherMember=true;c.otherReadAt=row.last_read_at?Date.parse(row.last_read_at):0;
   if(S.cur===c.id){const box=$('#msgs');if(box)box._werwRendered=[];rMsgs()}
  })
- .on('postgres_changes',{event:'INSERT',schema:'public',table:'justus_notifications',filter:'recipient_id=eq.'+S.uid},async payload=>{const n=payload.new;if(!n?.id)return;try{await sb.from('justus_notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',S.uid)}catch(_){}const message=(n.title||'JustUs')+' · '+(n.body||'');if(document.visibilityState==='hidden')notifyWerwUpdate(n.title||'JustUs',n.body||'');else toast(message)} )
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'justus_notifications'},async payload=>{const n=payload.new;if(!n?.id||n.recipient_id!==S.uid)return;try{await sb.from('justus_notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',S.uid)}catch(_){}const message=(n.title||'JustUs')+' · '+(n.body||'');if(document.visibilityState==='hidden')notifyWerwUpdate(n.title||'JustUs',n.body||'');else toast(message)} )
  .on('postgres_changes',{event:'*',schema:'public',table:'contacts'},()=>{
   if(S.tab==='contacts')loadRemoteContacts();if(me()?.admin)refreshAdminStats();
  })
